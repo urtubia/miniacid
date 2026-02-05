@@ -182,6 +182,24 @@ private:
 
   float sampleRate;
   float invSampleRate;
+  float kickEnvPitchDecay;
+  float snareEnvDecay;
+  float snareToneDecay;
+  float snareFilterCoeff;
+  float hatEnvDecay;
+  float hatToneDecay;
+  float hatHpCoeff;
+  float openHatEnvDecay;
+  float openHatToneDecay;
+  float openHatHpCoeff;
+  float midTomEnvDecay;
+  float highTomEnvDecay;
+  float rimEnvDecay;
+  float clapEnvDecay;
+  float clapTransDecay;
+  float cymbalEnvDecay;
+  float cymbalToneDecay;
+  float cymbalHpCoeff;
 
   TubeDistortion accentDistortion;
 
@@ -330,6 +348,25 @@ private:
 
   float sampleRate;
   float invSampleRate;
+  float kickEnvPitchDecay;
+  float kickClickDecay;
+  float snareEnvDecay;
+  float snareToneDecay;
+  float snareFilterCoeff;
+  float snareNoiseColorDecay;
+  float hatEnvDecay;
+  float hatToneDecay;
+  float hatHpCoeff;
+  float openHatEnvDecay;
+  float openHatToneDecay;
+  float openHatHpCoeff;
+  float midTomEnvDecay;
+  float highTomEnvDecay;
+  float rimEnvDecay;
+  float clapEnvDecay;
+  float cymbalEnvDecay;
+  float cymbalToneDecay;
+  float cymbalHpCoeff;
 
   TubeDistortion accentDistortion;
 

@@ -272,6 +272,7 @@ MiniAcid::MiniAcid(float sampleRate, SceneStorage* sceneStorage)
   if (sampleRateValue <= 0.0f) sampleRateValue = 44100.0f;
   createDrumEngine(DrumEngineType::TR808);
   drumTransientShaper.setSampleRate(sampleRateValue);
+  drumCompressor.setSampleRate(sampleRateValue);
   drumReverb.setSampleRate(sampleRateValue);
   reset();
 }

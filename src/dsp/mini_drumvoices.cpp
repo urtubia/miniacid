@@ -3,6 +3,26 @@
 #include <math.h>
 #include <stdlib.h>
 
+namespace {
+constexpr float kRefSampleRate = 22050.0f;
+
+float scalePerSampleDecay(float refCoeff, float sampleRate) {
+  if (sampleRate <= 0.0f) sampleRate = kRefSampleRate;
+  if (refCoeff <= 0.0f) return 0.0f;
+  if (refCoeff >= 1.0f) return 1.0f;
+  return powf(refCoeff, kRefSampleRate / sampleRate);
+}
+
+float scalePerSampleBlend(float refBlend, float sampleRate) {
+  if (sampleRate <= 0.0f) sampleRate = kRefSampleRate;
+  if (refBlend <= 0.0f) return 0.0f;
+  if (refBlend >= 1.0f) return 1.0f;
+  float pole = 1.0f - refBlend;
+  pole = powf(pole, kRefSampleRate / sampleRate);
+  return 1.0f - pole;
+}
+}  // namespace
+
 TR808DrumSynthVoice::TR808DrumSynthVoice(float sampleRate)
   : sampleRate(sampleRate),
     invSampleRate(0.0f) {
@@ -18,7 +38,7 @@ void TR808DrumSynthVoice::reset() {
   kickActive = false;
   kickAccentGain = 1.0f;
   kickAccentDistortion = false;
-  kickAmpDecay = 0.9995f;
+  kickAmpDecay = scalePerSampleDecay(0.9995f, sampleRate);
   kickBaseFreq = 42.0f;
 
   snareEnvAmp = 0.0f;
@@ -118,6 +138,24 @@ void TR808DrumSynthVoice::setSampleRate(float sampleRateHz) {
   if (sampleRateHz <= 0.0f) sampleRateHz = 44100.0f;
   sampleRate = sampleRateHz;
   invSampleRate = 1.0f / sampleRate;
+  kickEnvPitchDecay = scalePerSampleDecay(0.997f, sampleRate);
+  snareEnvDecay = scalePerSampleDecay(0.9985f, sampleRate);
+  snareToneDecay = scalePerSampleDecay(0.99999f, sampleRate);
+  snareFilterCoeff = scalePerSampleBlend(0.28f, sampleRate);
+  hatEnvDecay = scalePerSampleDecay(0.998f, sampleRate);
+  hatToneDecay = scalePerSampleDecay(0.92f, sampleRate);
+  hatHpCoeff = scalePerSampleDecay(0.92f, sampleRate);
+  openHatEnvDecay = scalePerSampleDecay(0.9993f, sampleRate);
+  openHatToneDecay = scalePerSampleDecay(0.94f, sampleRate);
+  openHatHpCoeff = scalePerSampleDecay(0.93f, sampleRate);
+  midTomEnvDecay = scalePerSampleDecay(0.99925f, sampleRate);
+  highTomEnvDecay = scalePerSampleDecay(0.99915f, sampleRate);
+  rimEnvDecay = scalePerSampleDecay(0.9985f, sampleRate);
+  clapEnvDecay = scalePerSampleDecay(0.9992f, sampleRate);
+  clapTransDecay = scalePerSampleDecay(0.9985f, sampleRate);
+  cymbalEnvDecay = scalePerSampleDecay(0.99945f, sampleRate);
+  cymbalToneDecay = scalePerSampleDecay(0.975f, sampleRate);
+  cymbalHpCoeff = scalePerSampleDecay(0.94f, sampleRate);
   updateClapFilters(clapAccentAmount);
 }
 
@@ -129,7 +167,7 @@ void TR808DrumSynthVoice::triggerKick(bool accent) {
   kickFreq = 55.0f;
   kickAccentGain = accent ? 1.15f : 1.0f;
   kickAccentDistortion = accent;
-  kickAmpDecay = accent ? 0.99965f : 0.9995f;
+  kickAmpDecay = scalePerSampleDecay(accent ? 0.99965f : 0.9995f, sampleRate);
   kickBaseFreq = accent ? 36.0f : 42.0f;
 }
 
@@ -275,7 +313,7 @@ float TR808DrumSynthVoice::processKick() {
 
   // Longer amp tail with faster pitch drop for a punchy thump
   kickEnvAmp *= kickAmpDecay;
-  kickEnvPitch *= 0.997f;
+  kickEnvPitch *= kickEnvPitchDecay;
   if (kickEnvAmp < 0.0008f) {
     kickActive = false;
     return 0.0f;
@@ -303,8 +341,8 @@ float TR808DrumSynthVoice::processSnare() {
 
   // --- ENVELOPES ---
   // 808: Long noise decay, short tone decay
-  snareEnvAmp *= 0.9985f;   // slow decay, long tail
-  snareToneEnv *= 0.99999f;    // short tone "tick"
+  snareEnvAmp *= snareEnvDecay;   // slow decay, long tail
+  snareToneEnv *= snareToneDecay;    // short tone "tick"
 
   if (snareEnvAmp < 0.0002f) {
     snareActive = false;
@@ -316,7 +354,7 @@ float TR808DrumSynthVoice::processSnare() {
 
   // 808: Noise is brighter with a bit of highpass emphasis
   // simple bandpass around ~1–2 kHz
-  float f = 0.28f;
+  float f = snareFilterCoeff;
   snareBp += f * (n - snareLp - 0.20f * snareBp);
   snareLp += f * snareBp;
 
@@ -347,8 +385,8 @@ float TR808DrumSynthVoice::processHat() {
     return 0.0f;
 
   // hatEnvAmp *= 0.994f;   // slower decay for a longer hat tail
-  hatEnvAmp *= 0.998f;   // slower decay for a longer hat tail
-  hatToneEnv *= 0.92f;
+  hatEnvAmp *= hatEnvDecay;   // slower decay for a longer hat tail
+  hatToneEnv *= hatToneDecay;
   if (hatEnvAmp < 0.0005f) {
     hatActive = false;
     return 0.0f;
@@ -356,7 +394,7 @@ float TR808DrumSynthVoice::processHat() {
 
   float n = frand();
   // crude highpass
-  float alpha = 0.92f;
+  float alpha = hatHpCoeff;
   hatHp = alpha * (hatHp + n - hatPrev);
   hatPrev = n;
 
@@ -379,15 +417,15 @@ float TR808DrumSynthVoice::processOpenHat() {
   if (!openHatActive)
     return 0.0f;
 
-  openHatEnvAmp *= 0.9993f;
-  openHatToneEnv *= 0.94f;
+  openHatEnvAmp *= openHatEnvDecay;
+  openHatToneEnv *= openHatToneDecay;
   if (openHatEnvAmp < 0.0004f) {
     openHatActive = false;
     return 0.0f;
   }
 
   float n = frand();
-  float alpha = 0.93f;
+  float alpha = openHatHpCoeff;
   openHatHp = alpha * (openHatHp + n - openHatPrev);
   openHatPrev = n;
 
@@ -410,7 +448,7 @@ float TR808DrumSynthVoice::processMidTom() {
   if (!midTomActive)
     return 0.0f;
 
-  midTomEnv *= 0.99925f;
+  midTomEnv *= midTomEnvDecay;
   if (midTomEnv < 0.0003f) {
     midTomActive = false;
     return 0.0f;
@@ -431,7 +469,7 @@ float TR808DrumSynthVoice::processHighTom() {
   if (!highTomActive)
     return 0.0f;
 
-  highTomEnv *= 0.99915f;
+  highTomEnv *= highTomEnvDecay;
   if (highTomEnv < 0.0003f) {
     highTomActive = false;
     return 0.0f;
@@ -453,7 +491,7 @@ float TR808DrumSynthVoice::processRim() {
   if (!rimActive)
     return 0.0f;
 
-  rimEnv *= 0.9985f;
+  rimEnv *= rimEnvDecay;
   if (rimEnv < 0.0004f) {
     rimActive = false;
     return 0.0f;
@@ -472,8 +510,8 @@ float TR808DrumSynthVoice::processClap() {
   if (!clapActive)
     return 0.0f;
 
-  clapEnv *= 0.9992f;
-  clapTrans *= 0.9985f;
+  clapEnv *= clapEnvDecay;
+  clapTrans *= clapTransDecay;
   clapDelay += invSampleRate;
   clapTime += invSampleRate;
   if (clapEnv < 0.0002f) {
@@ -505,15 +543,15 @@ float TR808DrumSynthVoice::processCymbal() {
   if (!cymbalActive)
     return 0.0f;
 
-  cymbalEnv *= 0.99945f;
-  cymbalToneEnv *= 0.975f;
+  cymbalEnv *= cymbalEnvDecay;
+  cymbalToneEnv *= cymbalToneDecay;
   if (cymbalEnv < 0.0003f) {
     cymbalActive = false;
     return 0.0f;
   }
 
   float n = frand();
-  float alpha = 0.94f;
+  float alpha = cymbalHpCoeff;
   cymbalHp = alpha * (cymbalHp + n - cymbalPrev);
   cymbalPrev = n;
 
@@ -555,7 +593,7 @@ void TR909DrumSynthVoice::reset() {
   kickActive = false;
   kickAccentGain = 1.0f;
   kickAccentDistortion = false;
-  kickAmpDecay = 0.99925f;
+  kickAmpDecay = scalePerSampleDecay(0.99925f, sampleRate);
   kickBaseFreq = 48.0f;
   kickClickEnv = 0.0f;
 
@@ -634,6 +672,25 @@ void TR909DrumSynthVoice::setSampleRate(float sampleRateHz) {
   if (sampleRateHz <= 0.0f) sampleRateHz = 44100.0f;
   sampleRate = sampleRateHz;
   invSampleRate = 1.0f / sampleRate;
+  kickEnvPitchDecay = scalePerSampleDecay(0.996f, sampleRate);
+  kickClickDecay = scalePerSampleDecay(0.94f, sampleRate);
+  snareEnvDecay = scalePerSampleDecay(0.9976f, sampleRate);
+  snareToneDecay = scalePerSampleDecay(0.99965f, sampleRate);
+  snareFilterCoeff = scalePerSampleBlend(0.32f, sampleRate);
+  snareNoiseColorDecay = scalePerSampleDecay(0.92f, sampleRate);
+  hatEnvDecay = scalePerSampleDecay(0.996f, sampleRate);
+  hatToneDecay = scalePerSampleDecay(0.9f, sampleRate);
+  hatHpCoeff = scalePerSampleDecay(0.95f, sampleRate);
+  openHatEnvDecay = scalePerSampleDecay(0.99955f, sampleRate);
+  openHatToneDecay = scalePerSampleDecay(0.93f, sampleRate);
+  openHatHpCoeff = scalePerSampleDecay(0.955f, sampleRate);
+  midTomEnvDecay = scalePerSampleDecay(0.9989f, sampleRate);
+  highTomEnvDecay = scalePerSampleDecay(0.9988f, sampleRate);
+  rimEnvDecay = scalePerSampleDecay(0.9975f, sampleRate);
+  clapEnvDecay = scalePerSampleDecay(0.9988f, sampleRate);
+  cymbalEnvDecay = scalePerSampleDecay(0.99935f, sampleRate);
+  cymbalToneDecay = scalePerSampleDecay(0.97f, sampleRate);
+  cymbalHpCoeff = scalePerSampleDecay(0.955f, sampleRate);
   updateClapFilter();
 }
 
@@ -645,7 +702,7 @@ void TR909DrumSynthVoice::triggerKick(bool accent) {
   kickFreq = 58.0f;
   kickAccentGain = accent ? 1.2f : 1.0f;
   kickAccentDistortion = accent;
-  kickAmpDecay = accent ? 0.99935f : 0.99925f;
+  kickAmpDecay = scalePerSampleDecay(accent ? 0.99935f : 0.99925f, sampleRate);
   kickBaseFreq = accent ? 46.0f : 48.0f;
   kickClickEnv = accent ? 1.0f : 0.85f;
 }
@@ -769,8 +826,8 @@ float TR909DrumSynthVoice::processKick() {
     return 0.0f;
 
   kickEnvAmp *= kickAmpDecay;
-  kickEnvPitch *= 0.996f;
-  kickClickEnv *= 0.94f;
+  kickEnvPitch *= kickEnvPitchDecay;
+  kickClickEnv *= kickClickDecay;
   if (kickEnvAmp < 0.0008f) {
     kickActive = false;
     return 0.0f;
@@ -795,8 +852,8 @@ float TR909DrumSynthVoice::processSnare() {
   if (!snareActive)
     return 0.0f;
 
-  snareEnvAmp *= 0.9976f;
-  snareToneEnv *= 0.99965f;
+  snareEnvAmp *= snareEnvDecay;
+  snareToneEnv *= snareToneDecay;
 
   if (snareEnvAmp < 0.00025f) {
     snareActive = false;
@@ -804,12 +861,12 @@ float TR909DrumSynthVoice::processSnare() {
   }
 
   float n = frand();
-  float f = 0.32f;
+  float f = snareFilterCoeff;
   snareBp += f * (n - snareLp - 0.18f * snareBp);
   snareLp += f * snareBp;
 
   float noiseHP = n - snareLp;
-  snareNoiseColor = 0.92f * snareNoiseColor + 0.08f * noiseHP;
+  snareNoiseColor = snareNoiseColorDecay * snareNoiseColor + (1.0f - snareNoiseColorDecay) * noiseHP;
   float noiseOut = snareBp * 0.25f + snareNoiseColor * 0.75f;
 
   snareTonePhase += 330.0f * invSampleRate;
@@ -830,15 +887,15 @@ float TR909DrumSynthVoice::processHat() {
   if (!hatActive)
     return 0.0f;
 
-  hatEnvAmp *= 0.996f;
-  hatToneEnv *= 0.9f;
+  hatEnvAmp *= hatEnvDecay;
+  hatToneEnv *= hatToneDecay;
   if (hatEnvAmp < 0.00045f) {
     hatActive = false;
     return 0.0f;
   }
 
   float n = frand();
-  float alpha = 0.95f;
+  float alpha = hatHpCoeff;
   hatHp = alpha * (hatHp + n - hatPrev);
   hatPrev = n;
 
@@ -861,15 +918,15 @@ float TR909DrumSynthVoice::processOpenHat() {
   if (!openHatActive)
     return 0.0f;
 
-  openHatEnvAmp *= 0.99955f;
-  openHatToneEnv *= 0.93f;
+  openHatEnvAmp *= openHatEnvDecay;
+  openHatToneEnv *= openHatToneDecay;
   if (openHatEnvAmp < 0.00035f) {
     openHatActive = false;
     return 0.0f;
   }
 
   float n = frand();
-  float alpha = 0.955f;
+  float alpha = openHatHpCoeff;
   openHatHp = alpha * (openHatHp + n - openHatPrev);
   openHatPrev = n;
 
@@ -892,7 +949,7 @@ float TR909DrumSynthVoice::processMidTom() {
   if (!midTomActive)
     return 0.0f;
 
-  midTomEnv *= 0.9989f;
+  midTomEnv *= midTomEnvDecay;
   if (midTomEnv < 0.0003f) {
     midTomActive = false;
     return 0.0f;
@@ -913,7 +970,7 @@ float TR909DrumSynthVoice::processHighTom() {
   if (!highTomActive)
     return 0.0f;
 
-  highTomEnv *= 0.9988f;
+  highTomEnv *= highTomEnvDecay;
   if (highTomEnv < 0.0003f) {
     highTomActive = false;
     return 0.0f;
@@ -934,7 +991,7 @@ float TR909DrumSynthVoice::processRim() {
   if (!rimActive)
     return 0.0f;
 
-  rimEnv *= 0.9975f;
+  rimEnv *= rimEnvDecay;
   if (rimEnv < 0.00035f) {
     rimActive = false;
     return 0.0f;
@@ -953,7 +1010,7 @@ float TR909DrumSynthVoice::processClap() {
   if (!clapActive)
     return 0.0f;
 
-  clapEnv *= 0.9988f;
+  clapEnv *= clapEnvDecay;
   clapDelay += invSampleRate;
   clapTime += invSampleRate;
   if (clapEnv < 0.0002f) {
@@ -988,15 +1045,15 @@ float TR909DrumSynthVoice::processCymbal() {
   if (!cymbalActive)
     return 0.0f;
 
-  cymbalEnv *= 0.99935f;
-  cymbalToneEnv *= 0.97f;
+  cymbalEnv *= cymbalEnvDecay;
+  cymbalToneEnv *= cymbalToneDecay;
   if (cymbalEnv < 0.00025f) {
     cymbalActive = false;
     return 0.0f;
   }
 
   float n = frand();
-  float alpha = 0.955f;
+  float alpha = cymbalHpCoeff;
   cymbalHp = alpha * (cymbalHp + n - cymbalPrev);
   cymbalPrev = n;
 

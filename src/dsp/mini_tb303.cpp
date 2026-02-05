@@ -6,6 +6,16 @@
 namespace {
 const char* const kOscillatorOptions[] = {"saw", "sqr", "supr"};
 const char* const kFilterTypeOptions[] = {"lp", "bp", "hp"};
+
+float sampleRateAdjustedOnePoleCoeff(float coeffAtRef, float sampleRate) {
+  constexpr float kRefSampleRate = 22050.0f;
+  if (sampleRate <= 0.0f) sampleRate = kRefSampleRate;
+  if (coeffAtRef <= 0.0f) return 0.0f;
+  if (coeffAtRef >= 1.0f) return 1.0f;
+  float pole = 1.0f - coeffAtRef;
+  pole = powf(pole, kRefSampleRate / sampleRate);
+  return 1.0f - pole;
+}
 } // namespace
 
 TB303Voice::TB303Voice(float sampleRate)
@@ -28,7 +38,7 @@ void TB303Voice::reset() {
   }
   freq = 110.0f;
   targetFreq = 110.0f;
-  slideSpeed = 0.001f;
+  slideSpeed = sampleRateAdjustedOnePoleCoeff(0.001f, sampleRate);
   env = 0.0f;
   gate = false;
   slide = false;
@@ -43,6 +53,7 @@ void TB303Voice::setSampleRate(float sampleRateHz) {
   sampleRate = sampleRateHz;
   invSampleRate = 1.0f / sampleRate;
   nyquist = sampleRate * 0.5f;
+  slideSpeed = sampleRateAdjustedOnePoleCoeff(0.001f, sampleRate);
   if (filter) {
     filter->setSampleRate(sampleRate);
   }

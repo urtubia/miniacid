@@ -18,6 +18,7 @@
 // ===================== Audio config =====================
 
 static const int SAMPLE_RATE = 22050;        // Hz
+// static const int SAMPLE_RATE = 41000;        // Hz
 static const int AUDIO_BUFFER_SAMPLES = 256; // per buffer, mono
 static const int SEQ_STEPS = 16;             // 16-step sequencer
 static const int NUM_303_VOICES = 2;

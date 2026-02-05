@@ -6,7 +6,31 @@ OneKnobCompressor::OneKnobCompressor()
   : amount_(0.0f),
     mix_(1.0f),
     enabled_(false),
-    envelope_(0.0f) {}
+    envelope_(0.0f),
+    sampleRate_(22050.0f),
+    attackCoeff_(0.25f),
+    releaseCoeff_(0.02f) {
+  setSampleRate(sampleRate_);
+}
+
+void OneKnobCompressor::setSampleRate(float sampleRate) {
+  if (sampleRate <= 0.0f) sampleRate = 22050.0f;
+  sampleRate_ = sampleRate;
+
+  constexpr float kRefSampleRate = 22050.0f;
+  constexpr float kRefAttackCoeff = 0.25f;
+  constexpr float kRefReleaseCoeff = 0.02f;
+
+  float attackPole = 1.0f - kRefAttackCoeff;
+  float releasePole = 1.0f - kRefReleaseCoeff;
+  float exponent = kRefSampleRate / sampleRate_;
+
+  attackPole = powf(attackPole, exponent);
+  releasePole = powf(releasePole, exponent);
+
+  attackCoeff_ = 1.0f - attackPole;
+  releaseCoeff_ = 1.0f - releasePole;
+}
 
 void OneKnobCompressor::setAmount(float amount) {
   if (amount < 0.0f)
@@ -40,9 +64,9 @@ float OneKnobCompressor::process(float input) {
 
   float level = fabsf(input);
   if (level > envelope_) {
-    envelope_ += (level - envelope_) * 0.25f;
+    envelope_ += (level - envelope_) * attackCoeff_;
   } else {
-    envelope_ += (level - envelope_) * 0.02f;
+    envelope_ += (level - envelope_) * releaseCoeff_;
   }
 
   float threshold = 0.7f - 0.55f * amount_;
