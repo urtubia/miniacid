@@ -408,6 +408,27 @@ void MiniAcid::setBpm(float bpm) {
 }
 
 float MiniAcid::bpm() const { return bpmValue; }
+
+void MiniAcid::setSampleRate(float sampleRate) {
+  if (sampleRate <= 0.0f) sampleRate = 44100.0f;
+  if (sampleRate == sampleRateValue) return;
+
+  sampleRateValue = sampleRate;
+  voice303.setSampleRate(sampleRateValue);
+  voice3032.setSampleRate(sampleRateValue);
+  if (drums) {
+    drums->setSampleRate(sampleRateValue);
+  }
+  delay303.setSampleRate(sampleRateValue);
+  delay3032.setSampleRate(sampleRateValue);
+  drumTransientShaper.setSampleRate(sampleRateValue);
+  drumCompressor.setSampleRate(sampleRateValue);
+  drumReverb.setSampleRate(sampleRateValue);
+  updateSamplesPerStep();
+  delay303.setBpm(bpmValue);
+  delay3032.setBpm(bpmValue);
+}
+
 float MiniAcid::sampleRate() const { return sampleRateValue; }
 
 bool MiniAcid::isPlaying() const { return playing; }
@@ -842,6 +863,58 @@ void MiniAcid::shiftDrumPatternIndex(int delta) {
 
 void MiniAcid::setDrumBankIndex(int bankIndex) {
   sceneManager_.setCurrentBankIndex(0, bankIndex);
+}
+
+void MiniAcid::midiNoteOn303(int voiceIndex, int midiNote, bool accent, bool slideFlag) {
+  int idx = clamp303Voice(voiceIndex);
+  int note = clamp303Note(midiNote);
+  if (idx == 0) {
+    voice303.startNote(noteToFreq(note), accent, slideFlag);
+  } else {
+    voice3032.startNote(noteToFreq(note), accent, slideFlag);
+  }
+}
+
+void MiniAcid::midiNoteOff303(int voiceIndex) {
+  int idx = clamp303Voice(voiceIndex);
+  if (idx == 0) {
+    voice303.release();
+  } else {
+    voice3032.release();
+  }
+}
+
+void MiniAcid::triggerDrumVoice(int voiceIndex, bool accent) {
+  if (drums == nullptr) return;
+
+  switch (clampDrumVoice(voiceIndex)) {
+    case kDrumKickVoice:
+      drums->triggerKick(accent);
+      break;
+    case kDrumSnareVoice:
+      drums->triggerSnare(accent);
+      break;
+    case kDrumHatVoice:
+      drums->triggerHat(accent);
+      break;
+    case kDrumOpenHatVoice:
+      drums->triggerOpenHat(accent);
+      break;
+    case kDrumMidTomVoice:
+      drums->triggerMidTom(accent);
+      break;
+    case kDrumHighTomVoice:
+      drums->triggerHighTom(accent);
+      break;
+    case kDrumRimVoice:
+      drums->triggerRim(accent);
+      break;
+    case kDrumClapVoice:
+      drums->triggerClap(accent);
+      break;
+    default:
+      break;
+  }
 }
 
 void MiniAcid::adjust303Parameter(TB303ParamId id, int steps, int voiceIndex) {

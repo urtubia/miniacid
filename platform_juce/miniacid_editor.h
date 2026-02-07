@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "../src/ui/miniacid_display.h"
@@ -18,6 +19,7 @@ public:
   void resized() override;
 
   bool keyPressed(const juce::KeyPress& key) override;
+  bool keyStateChanged(bool isKeyDown) override;
   void mouseMove(const juce::MouseEvent& event) override;
   void mouseDown(const juce::MouseEvent& event) override;
   void mouseUp(const juce::MouseEvent& event) override;
@@ -30,11 +32,14 @@ private:
   UIEvent makeKeyEvent(const juce::KeyPress& key) const;
   UIEvent makeMouseEvent(EventType type, const juce::MouseEvent& event);
 
+  bool isTeardownActive() const;
+
   MiniAcidAudioProcessor& processor_;
   JuceDisplay display_;
   std::unique_ptr<MiniAcidDisplay> ui_;
   MouseButtonType lastButton_ = MOUSE_BUTTON_NONE;
   juce::Point<int> lastMousePos_;
+  std::atomic<bool> isTearingDown_{false};
 
   static constexpr int kDisplayWidth = 240;
   static constexpr int kDisplayHeight = 135;

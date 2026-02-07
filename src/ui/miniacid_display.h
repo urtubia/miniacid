@@ -16,6 +16,8 @@ public:
   ~MiniAcidDisplay();
   void setAudioGuard(AudioGuard guard);
   void setAudioRecorder(IAudioRecorder* recorder);
+  void setSplashDismissedCallback(std::function<void()> callback);
+  void setSplashDurationMs(unsigned long durationMs);
   void update();
   void nextPage();
   void previousPage();
@@ -29,16 +31,20 @@ private:
   void drawSplashScreen();
   bool translateToApplicationEvent(UIEvent& event);
   bool dispatchMultiPageEvent(ApplicationEventType type);
+  void notifySplashDismissed();
 
   IGfx& gfx_;
   MiniAcid& mini_acid_;
   int page_index_ = 0;
   unsigned long splash_start_ms_ = 0;
+  unsigned long splash_duration_ms_ = 5000UL;
   bool splash_active_ = true;
   bool help_dialog_visible_ = false;
   std::unique_ptr<MultiPageHelpDialog> help_dialog_;
 
   AudioGuard audio_guard_;
+  std::function<void()> splash_dismissed_callback_;
+  bool splash_dismiss_notified_ = false;
   IAudioRecorder* audio_recorder_ = nullptr;
   std::vector<std::unique_ptr<IPage>> pages_;
   Container mute_buttons_container_;

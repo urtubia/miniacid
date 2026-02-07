@@ -1,0 +1,3 @@
+[submodule "platform_juce/JUCE"]
+	path = platform_juce/JUCE
+	url = https://github.com/juce-framework/JUCE.git

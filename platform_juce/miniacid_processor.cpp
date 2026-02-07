@@ -16,7 +16,13 @@ MiniAcidAudioProcessor::~MiniAcidAudioProcessor() = default;
 
 void MiniAcidAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
   (void)samplesPerBlock;
-  rebuildSynth(static_cast<float>(sampleRate));
+  juce::SpinLock::ScopedLockType lock(audioLock_);
+  midiRouter_.setSampleRate(sampleRate > 0.0 ? static_cast<float>(sampleRate) : static_cast<float>(SAMPLE_RATE));
+  if (!synth_) {
+    rebuildSynth(static_cast<float>(sampleRate));
+    return;
+  }
+  synth_->setSampleRate(sampleRate > 0.0 ? static_cast<float>(sampleRate) : static_cast<float>(SAMPLE_RATE));
 }
 
 void MiniAcidAudioProcessor::releaseResources() {}
@@ -28,7 +34,6 @@ bool MiniAcidAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) 
 
 void MiniAcidAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
   juce::ScopedNoDenormals noDenormals;
-  (void)midiMessages;
 
   const int numSamples = buffer.getNumSamples();
   const int numChannels = buffer.getNumChannels();
@@ -42,8 +47,35 @@ void MiniAcidAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     audioScratch_.resize(static_cast<size_t>(numSamples));
   }
 
+  const HostTransportState hostState = readHostTransportState();
+
   {
     juce::SpinLock::ScopedLockType lock(audioLock_);
+    applyHostTransportSync(hostState);
+    for (const auto metadata : midiMessages) {
+      const juce::MidiMessage& msg = metadata.getMessage();
+      MiniMidiEvent event;
+      event.sampleOffsetInBlock = metadata.samplePosition;
+      event.channel = static_cast<uint8_t>(juce::jlimit(1, 16, msg.getChannel()));
+
+      if (msg.isNoteOn()) {
+        event.type = MiniMidiEventType::NoteOn;
+        event.note = static_cast<uint8_t>(juce::jlimit(0, 127, msg.getNoteNumber()));
+        event.velocity = static_cast<uint8_t>(juce::jlimit(0, 127, juce::roundToInt(msg.getFloatVelocity() * 127.0f)));
+        midiRouter_.handleEvent(event);
+      } else if (msg.isNoteOff()) {
+        event.type = MiniMidiEventType::NoteOff;
+        event.note = static_cast<uint8_t>(juce::jlimit(0, 127, msg.getNoteNumber()));
+        event.velocity = 0;
+        midiRouter_.handleEvent(event);
+      } else if (msg.isController()) {
+        event.type = MiniMidiEventType::ControlChange;
+        event.ccNumber = static_cast<uint8_t>(juce::jlimit(0, 127, msg.getControllerNumber()));
+        event.ccValue = static_cast<uint8_t>(juce::jlimit(0, 127, msg.getControllerValue()));
+        midiRouter_.handleEvent(event);
+      }
+    }
+    midiRouter_.applySmoothedParameters(numSamples);
     synth_->generateAudioBuffer(audioScratch_.data(), static_cast<size_t>(numSamples));
     recorder_.writeSamples(audioScratch_.data(), static_cast<size_t>(numSamples));
   }
@@ -69,7 +101,7 @@ const juce::String MiniAcidAudioProcessor::getName() const {
 }
 
 bool MiniAcidAudioProcessor::acceptsMidi() const {
-  return false;
+  return true;
 }
 
 bool MiniAcidAudioProcessor::producesMidi() const {
@@ -138,6 +170,14 @@ IAudioRecorder& MiniAcidAudioProcessor::recorder() {
   return recorder_;
 }
 
+bool MiniAcidAudioProcessor::isSplashDismissed() const {
+  return splashDismissed_;
+}
+
+void MiniAcidAudioProcessor::markSplashDismissed() {
+  splashDismissed_ = true;
+}
+
 void MiniAcidAudioProcessor::runWithAudioGuard(const std::function<void()>& fn) {
   juce::SpinLock::ScopedLockType lock(audioLock_);
   fn();
@@ -152,9 +192,57 @@ void MiniAcidAudioProcessor::rebuildSynth(float sampleRate) {
 
   synth_ = std::make_unique<MiniAcid>(sampleRate > 0.0f ? sampleRate : static_cast<float>(SAMPLE_RATE), &storage_);
   synth_->init();
+  midiRouter_.setEngine(synth_.get());
+  midiRouter_.setSampleRate(sampleRate > 0.0f ? sampleRate : static_cast<float>(SAMPLE_RATE));
+  lastSyncedHostTempoBpm_.reset();
+  lastHostPlaying_.reset();
 
   if (!snapshot.empty()) {
     storage_.importCurrentSceneJson(snapshot);
     synth_->loadSceneByName(storage_.getCurrentSceneName());
+  }
+}
+
+HostTransportState MiniAcidAudioProcessor::readHostTransportState() const {
+  HostTransportState state;
+  auto* playHead = getPlayHead();
+  if (playHead == nullptr) return state;
+
+  auto position = playHead->getPosition();
+  if (!position.hasValue()) return state;
+
+  auto hostBpm = position->getBpm();
+  if (hostBpm.hasValue()) {
+    state.hasTempo = true;
+    state.tempoBpm = static_cast<float>(*hostBpm);
+  }
+
+  state.hasIsPlaying = true;
+  state.isPlaying = position->getIsPlaying();
+
+  return state;
+}
+
+void MiniAcidAudioProcessor::applyHostTransportSync(const HostTransportState& hostState) {
+  if (!synth_) return;
+
+  if (hostState.hasTempo && std::isfinite(hostState.tempoBpm)) {
+    constexpr float kTempoEpsilon = 0.001f;
+    if (!lastSyncedHostTempoBpm_.has_value() ||
+        std::fabs(hostState.tempoBpm - *lastSyncedHostTempoBpm_) > kTempoEpsilon) {
+      synth_->setBpm(hostState.tempoBpm);
+      lastSyncedHostTempoBpm_ = hostState.tempoBpm;
+    }
+  }
+
+  if (hostState.hasIsPlaying) {
+    if (!lastHostPlaying_.has_value() || hostState.isPlaying != *lastHostPlaying_) {
+      if (hostState.isPlaying) {
+        synth_->start();
+      } else {
+        synth_->stop();
+      }
+      lastHostPlaying_ = hostState.isPlaying;
+    }
   }
 }

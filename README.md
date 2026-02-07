@@ -23,3 +23,32 @@ On the web:
 
 For more detailed instructions, see the [Manual](MANUAL.md).
 
+## JUCE build (Standalone + VST3)
+
+MiniAcid JUCE lives in `platform_juce/` and expects JUCE as a submodule at `platform_juce/JUCE`.
+
+### One-time setup
+
+If cloning fresh:
+
+```bash
+git clone --recursive <repo-url>
+```
+
+If already cloned:
+
+```bash
+git submodule add https://github.com/juce-framework/JUCE.git platform_juce/JUCE
+git submodule update --init --recursive
+```
+
+### Configure + build
+
+```bash
+cmake -S . -B build_juce
+cmake --build build_juce --config Release
+```
+
+Notes:
+- `platform_juce/CMakeLists.txt` first looks for JUCE in `platform_juce/JUCE`.
+- If the submodule is not present, it falls back to `find_package(JUCE CONFIG REQUIRED)`.

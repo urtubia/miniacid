@@ -146,8 +146,26 @@ void MiniAcidDisplay::setAudioRecorder(IAudioRecorder* recorder) {
   audio_recorder_ = recorder;
 }
 
+void MiniAcidDisplay::setSplashDismissedCallback(std::function<void()> callback) {
+  splash_dismissed_callback_ = std::move(callback);
+}
+
+void MiniAcidDisplay::setSplashDurationMs(unsigned long durationMs) {
+  splash_duration_ms_ = durationMs;
+}
+
+void MiniAcidDisplay::notifySplashDismissed() {
+  if (splash_dismiss_notified_) return;
+  splash_dismiss_notified_ = true;
+  if (splash_dismissed_callback_) {
+    splash_dismissed_callback_();
+  }
+}
+
 void MiniAcidDisplay::dismissSplash() {
+  if (!splash_active_) return;
   splash_active_ = false;
+  notifySplashDismissed();
 }
 
 void MiniAcidDisplay::nextPage() {
@@ -172,7 +190,10 @@ void MiniAcidDisplay::update() {
   }
   if (splash_active_) {
     unsigned long now = nowMillis();
-    if (now - splash_start_ms_ >= 5000UL) splash_active_ = false;
+    if (now - splash_start_ms_ >= splash_duration_ms_) {
+      splash_active_ = false;
+      notifySplashDismissed();
+    }
   }
   if (splash_active_) {
     drawSplashScreen();
@@ -428,8 +449,8 @@ bool MiniAcidDisplay::_handleGlobalKeyEvent(UIEvent& event) {
     {
       dismissSplash();
       update();
-      // do not consume this specific event so that pages can also handle it
-      return false;
+      // Consume Enter after splash dismissal so host wrappers do not process it.
+      return true;
     }
     if (key == '[')
     {

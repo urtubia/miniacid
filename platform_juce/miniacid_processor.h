@@ -2,12 +2,15 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "../src/audio/audio_recorder.h"
 #include "../src/dsp/miniacid_engine.h"
+#include "../src/dsp/transport_sync.h"
+#include "../src/midi/mini_midi.h"
 #include "scene_storage_juce.h"
 
 class MiniAcidAudioProcessor : public juce::AudioProcessor {
@@ -41,6 +44,8 @@ public:
 
   MiniAcid& synth();
   IAudioRecorder& recorder();
+  bool isSplashDismissed() const;
+  void markSplashDismissed();
 
   void runWithAudioGuard(const std::function<void()>& fn);
 
@@ -70,10 +75,16 @@ private:
   };
 
   void rebuildSynth(float sampleRate);
+  HostTransportState readHostTransportState() const;
+  void applyHostTransportSync(const HostTransportState& hostState);
 
   juce::SpinLock audioLock_;
   SceneStorageJuce storage_;
   std::unique_ptr<MiniAcid> synth_;
   std::vector<int16_t> audioScratch_;
   NullAudioRecorder recorder_;
+  MiniMidiRouter midiRouter_;
+  std::optional<float> lastSyncedHostTempoBpm_;
+  std::optional<bool> lastHostPlaying_;
+  bool splashDismissed_ = false;
 };

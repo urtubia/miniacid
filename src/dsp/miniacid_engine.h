@@ -80,6 +80,7 @@ public:
   void start();
   void stop();
   void setBpm(float bpm);
+  void setSampleRate(float sampleRate);
   float bpm() const;
   float sampleRate() const;
   bool isPlaying() const;
@@ -176,6 +177,9 @@ public:
   void setDrumPatternIndex(int patternIndex);
   void shiftDrumPatternIndex(int delta);
   void setDrumBankIndex(int bankIndex);
+  void midiNoteOn303(int voiceIndex, int midiNote, bool accent, bool slideFlag);
+  void midiNoteOff303(int voiceIndex);
+  void triggerDrumVoice(int voiceIndex, bool accent);
   void adjust303Parameter(TB303ParamId id, int steps, int voiceIndex = 0);
   void set303Parameter(TB303ParamId id, float value, int voiceIndex = 0);
   void set303PatternIndex(int voiceIndex, int patternIndex);

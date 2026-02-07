@@ -4,6 +4,39 @@
 
 #include "miniacid_processor.h"
 
+#if JUCE_DEBUG
+namespace {
+
+juce::String keyCharForLog(char c) {
+  if (c == 0) return "<none>";
+  if (c == '\n') return "<enter>";
+  if (c == '\t') return "<tab>";
+  if (c == '\b') return "<backspace>";
+  if (c >= 32 && c < 127) return juce::String::charToString(c);
+  return "<non-printable>";
+}
+
+juce::String keyScanCodeForLog(KeyScanCode scancode) {
+  switch (scancode) {
+    case MINIACID_UP:
+      return "UP";
+    case MINIACID_DOWN:
+      return "DOWN";
+    case MINIACID_LEFT:
+      return "LEFT";
+    case MINIACID_RIGHT:
+      return "RIGHT";
+    case MINIACID_ESCAPE:
+      return "ESC";
+    case MINIACID_NO_SCANCODE:
+    default:
+      return "NONE";
+  }
+}
+
+}  // namespace
+#endif
+
 MiniAcidAudioProcessorEditor::MiniAcidAudioProcessorEditor(MiniAcidAudioProcessor& processor)
     : AudioProcessorEditor(&processor), processor_(processor), display_(kDisplayWidth, kDisplayHeight) {
   setOpaque(true);
@@ -14,13 +47,22 @@ MiniAcidAudioProcessorEditor::MiniAcidAudioProcessorEditor(MiniAcidAudioProcesso
   ui_ = std::make_unique<MiniAcidDisplay>(display_, processor_.synth());
   ui_->setAudioGuard([this](const std::function<void()>& fn) { processor_.runWithAudioGuard(fn); });
   ui_->setAudioRecorder(&processor_.recorder());
+  ui_->setSplashDismissedCallback([this]() { processor_.markSplashDismissed(); });
+  if (!juce::JUCEApplicationBase::isStandaloneApp()) {
+    ui_->setSplashDurationMs(1200UL);
+  }
+  if (processor_.isSplashDismissed()) {
+    ui_->dismissSplash();
+  }
   ui_->update();
 
   startTimerHz(30);
 }
 
 MiniAcidAudioProcessorEditor::~MiniAcidAudioProcessorEditor() {
+  isTearingDown_.store(true, std::memory_order_relaxed);
   stopTimer();
+  ui_.reset();
 }
 
 void MiniAcidAudioProcessorEditor::paint(juce::Graphics& g) {
@@ -30,27 +72,76 @@ void MiniAcidAudioProcessorEditor::paint(juce::Graphics& g) {
 void MiniAcidAudioProcessorEditor::resized() {}
 
 bool MiniAcidAudioProcessorEditor::keyPressed(const juce::KeyPress& key) {
-  if (!ui_) return false;
+  if (isTeardownActive() || !ui_) return false;
 
   UIEvent event = makeKeyEvent(key);
-  if (event.event_type == MINIACID_NO_TYPE) return false;
-  return ui_->handleEvent(event);
+#if JUCE_DEBUG
+  DBG("[MiniAcidKeys] keyPressed raw keyCode="
+      + juce::String(key.getKeyCode())
+      + " textChar=" + juce::String::charToString(static_cast<juce::juce_wchar>(key.getTextCharacter()))
+      + " mods(ctrl=" + juce::String(static_cast<int>(key.getModifiers().isCtrlDown()))
+      + ",cmd=" + juce::String(static_cast<int>(key.getModifiers().isCommandDown()))
+      + ",shift=" + juce::String(static_cast<int>(key.getModifiers().isShiftDown()))
+      + ",alt=" + juce::String(static_cast<int>(key.getModifiers().isAltDown()))
+      + ") translated(scancode=" + keyScanCodeForLog(event.scancode)
+      + ",key=" + keyCharForLog(event.key)
+      + ",ctrl=" + juce::String(static_cast<int>(event.ctrl))
+      + ",meta=" + juce::String(static_cast<int>(event.meta))
+      + ",shift=" + juce::String(static_cast<int>(event.shift))
+      + ",alt=" + juce::String(static_cast<int>(event.alt))
+      + ")");
+#endif
+  if (event.event_type == MINIACID_NO_TYPE) return true;
+
+  // FL Studio's Cocoa wrapper can recurse window-close handling when key events
+  // bubble back to the host while the plugin view is focused. Consume keys in
+  // the editor to keep ownership of focused input.
+  bool handled = ui_->handleEvent(event);
+#if JUCE_DEBUG
+  DBG("[MiniAcidKeys] keyPressed dispatched handled=" + juce::String(static_cast<int>(handled)));
+#endif
+  (void)handled;
+  return true;
+}
+
+bool MiniAcidAudioProcessorEditor::keyStateChanged(bool isKeyDown) {
+  if (isTeardownActive() || !ui_) return false;
+
+  const bool upDownNow = juce::KeyPress::isKeyCurrentlyDown(juce::KeyPress::upKey);
+  const bool downDownNow = juce::KeyPress::isKeyCurrentlyDown(juce::KeyPress::downKey);
+  auto mods = juce::ComponentPeer::getCurrentModifiersRealtime();
+#if JUCE_DEBUG
+  DBG("[MiniAcidKeys] keyStateChanged down="
+      + juce::String(static_cast<int>(isKeyDown))
+      + " realtime(ctrl=" + juce::String(static_cast<int>(mods.isCtrlDown()))
+      + ",cmd=" + juce::String(static_cast<int>(mods.isCommandDown()))
+      + ",shift=" + juce::String(static_cast<int>(mods.isShiftDown()))
+      + ",alt=" + juce::String(static_cast<int>(mods.isAltDown()))
+      + ") keys(up=" + juce::String(static_cast<int>(upDownNow))
+      + ",down=" + juce::String(static_cast<int>(downDownNow))
+      + ")");
+#endif
+  (void)isKeyDown;
+  (void)upDownNow;
+  (void)downDownNow;
+  (void)mods;
+  return false;
 }
 
 void MiniAcidAudioProcessorEditor::mouseMove(const juce::MouseEvent& event) {
-  if (!ui_) return;
+  if (isTeardownActive() || !ui_) return;
   ui_->handleEvent(makeMouseEvent(MINIACID_MOUSE_MOVE, event));
 }
 
 void MiniAcidAudioProcessorEditor::mouseDown(const juce::MouseEvent& event) {
-  if (!ui_) return;
+  if (isTeardownActive() || !ui_) return;
   auto e = makeMouseEvent(MINIACID_MOUSE_DOWN, event);
   lastButton_ = e.button;
   ui_->handleEvent(e);
 }
 
 void MiniAcidAudioProcessorEditor::mouseUp(const juce::MouseEvent& event) {
-  if (!ui_) return;
+  if (isTeardownActive() || !ui_) return;
   auto e = makeMouseEvent(MINIACID_MOUSE_UP, event);
   if (e.button == MOUSE_BUTTON_NONE) {
     e.button = lastButton_;
@@ -60,13 +151,13 @@ void MiniAcidAudioProcessorEditor::mouseUp(const juce::MouseEvent& event) {
 }
 
 void MiniAcidAudioProcessorEditor::mouseDrag(const juce::MouseEvent& event) {
-  if (!ui_) return;
+  if (isTeardownActive() || !ui_) return;
   ui_->handleEvent(makeMouseEvent(MINIACID_MOUSE_DRAG, event));
 }
 
 void MiniAcidAudioProcessorEditor::mouseWheelMove(const juce::MouseEvent& event,
                                                   const juce::MouseWheelDetails& wheel) {
-  if (!ui_) return;
+  if (isTeardownActive() || !ui_) return;
 
   auto e = makeMouseEvent(MINIACID_MOUSE_SCROLL, event);
   e.wheel_dx = static_cast<int>(wheel.deltaX * 120.0f);
@@ -75,35 +166,45 @@ void MiniAcidAudioProcessorEditor::mouseWheelMove(const juce::MouseEvent& event,
 }
 
 void MiniAcidAudioProcessorEditor::timerCallback() {
-  if (!ui_) return;
+  if (isTeardownActive() || !ui_) return;
   ui_->update();
   repaint();
+}
+
+bool MiniAcidAudioProcessorEditor::isTeardownActive() const {
+  return isTearingDown_.load(std::memory_order_relaxed);
 }
 
 UIEvent MiniAcidAudioProcessorEditor::makeKeyEvent(const juce::KeyPress& key) const {
   UIEvent event;
   event.event_type = MINIACID_KEY_DOWN;
 
-  auto mods = key.getModifiers();
+  auto mods = key.getModifiers().withFlags(juce::ComponentPeer::getCurrentModifiersRealtime().getRawFlags());
   event.alt = mods.isAltDown();
   event.ctrl = mods.isCtrlDown();
   event.shift = mods.isShiftDown();
   event.meta = mods.isCommandDown();
 
-  if (key == juce::KeyPress::upKey) event.scancode = MINIACID_UP;
-  if (key == juce::KeyPress::downKey) event.scancode = MINIACID_DOWN;
-  if (key == juce::KeyPress::leftKey) event.scancode = MINIACID_LEFT;
-  if (key == juce::KeyPress::rightKey) event.scancode = MINIACID_RIGHT;
-  if (key == juce::KeyPress::escapeKey) event.scancode = MINIACID_ESCAPE;
+  if (key.isKeyCode(juce::KeyPress::upKey)) event.scancode = MINIACID_UP;
+  if (key.isKeyCode(juce::KeyPress::downKey)) event.scancode = MINIACID_DOWN;
+  if (key.isKeyCode(juce::KeyPress::leftKey)) event.scancode = MINIACID_LEFT;
+  if (key.isKeyCode(juce::KeyPress::rightKey)) event.scancode = MINIACID_RIGHT;
+  if (key.isKeyCode(juce::KeyPress::escapeKey)) event.scancode = MINIACID_ESCAPE;
 
-  if (key == juce::KeyPress::returnKey || key == juce::KeyPress::numberPadEnter) {
+  if (key.isKeyCode(juce::KeyPress::returnKey)) {
     event.key = '\n';
-  } else if (key == juce::KeyPress::tabKey) {
+  } else if (key.isKeyCode(juce::KeyPress::tabKey)) {
     event.key = '\t';
-  } else if (key == juce::KeyPress::backspaceKey) {
+  } else if (key.isKeyCode(juce::KeyPress::backspaceKey)) {
     event.key = '\b';
   } else {
-    juce_wchar c = key.getTextCharacter();
+    juce::juce_wchar c = key.getTextCharacter();
+    if (c < 32 || c >= 127) {
+      int keyCode = key.getKeyCode();
+      if (keyCode >= 32 && keyCode < 127) {
+        c = static_cast<juce::juce_wchar>(keyCode);
+      }
+    }
     if (c >= 32 && c < 127) {
       event.key = static_cast<char>(c);
       if (event.ctrl || event.meta) {

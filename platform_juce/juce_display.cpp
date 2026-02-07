@@ -276,7 +276,9 @@ int JuceDisplay::fontHeight() const {
 void JuceDisplay::paintTo(juce::Graphics& g, juce::Rectangle<int> bounds) const {
   g.fillAll(juce::Colours::black);
   g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
-  g.drawImage(backBuffer_, bounds.toFloat(), juce::Rectangle<float>(0, 0, static_cast<float>(width_), static_cast<float>(height_)));
+  // g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
+  // g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+  g.drawImage(backBuffer_, bounds.toFloat(), juce::RectanglePlacement::stretchToFit);
 }
 
 juce::Colour JuceDisplay::toJuceColor(IGfxColor color) {

@@ -24,6 +24,7 @@ set(MINIACID_SHARED_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/dsp/transient_shaper.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/dsp/drum_reverb.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/dsp/miniacid_engine.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/midi/mini_midi.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/ui/miniacid_display.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/ui/pages/help_page.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/ui/pages/help_dialog.cpp
@@ -55,7 +56,7 @@ juce_add_plugin(miniacid_juce
   COMPANY_NAME "MiniAcid"
   BUNDLE_ID com.miniacid.app
   IS_SYNTH TRUE
-  NEEDS_MIDI_INPUT FALSE
+  NEEDS_MIDI_INPUT TRUE
   NEEDS_MIDI_OUTPUT FALSE
   IS_MIDI_EFFECT FALSE
   COPY_PLUGIN_AFTER_BUILD FALSE
@@ -84,6 +85,7 @@ target_compile_features(miniacid_juce PRIVATE cxx_std_17)
 target_compile_definitions(miniacid_juce PRIVATE
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
+  JUCE_IGNORE_VST3_MISMATCHED_PARAMETER_ID_WARNING=1
 )
 
 target_link_libraries(miniacid_juce PRIVATE
