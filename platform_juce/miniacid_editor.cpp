@@ -37,6 +37,20 @@ juce::String keyScanCodeForLog(KeyScanCode scancode) {
 }  // namespace
 #endif
 
+namespace {
+
+bool isEnterLikeKey(const juce::KeyPress& key) {
+  const auto keyCode = key.getKeyCode();
+  const auto textChar = key.getTextCharacter();
+  return key.isKeyCode(juce::KeyPress::returnKey)
+      || keyCode == '\r'
+      || keyCode == '\n'
+      || textChar == '\r'
+      || textChar == '\n';
+}
+
+}  // namespace
+
 MiniAcidAudioProcessorEditor::MiniAcidAudioProcessorEditor(MiniAcidAudioProcessor& processor)
     : AudioProcessorEditor(&processor), processor_(processor), display_(kDisplayWidth, kDisplayHeight) {
   setOpaque(true);
@@ -135,6 +149,9 @@ void MiniAcidAudioProcessorEditor::mouseMove(const juce::MouseEvent& event) {
 
 void MiniAcidAudioProcessorEditor::mouseDown(const juce::MouseEvent& event) {
   if (isTeardownActive() || !ui_) return;
+  if (!hasKeyboardFocus(true)) {
+    grabKeyboardFocus();
+  }
   auto e = makeMouseEvent(MINIACID_MOUSE_DOWN, event);
   lastButton_ = e.button;
   ui_->handleEvent(e);
@@ -191,7 +208,7 @@ UIEvent MiniAcidAudioProcessorEditor::makeKeyEvent(const juce::KeyPress& key) co
   if (key.isKeyCode(juce::KeyPress::rightKey)) event.scancode = MINIACID_RIGHT;
   if (key.isKeyCode(juce::KeyPress::escapeKey)) event.scancode = MINIACID_ESCAPE;
 
-  if (key.isKeyCode(juce::KeyPress::returnKey)) {
+  if (isEnterLikeKey(key)) {
     event.key = '\n';
   } else if (key.isKeyCode(juce::KeyPress::tabKey)) {
     event.key = '\t';

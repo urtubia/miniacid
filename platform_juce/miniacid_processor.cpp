@@ -1,14 +1,48 @@
 #include "miniacid_processor.h"
 
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 
 #include "miniacid_editor.h"
+
+namespace {
+constexpr uint8_t kStateMagic[4] = {'M', 'A', 'C', 'D'};
+constexpr int kStateVersion = 1;
+
+bool readStateJsonFromChunk(const void* data, int sizeInBytes, std::string& outJson) {
+  if (!data || sizeInBytes <= 0) return false;
+
+  juce::MemoryInputStream stream(data, static_cast<size_t>(sizeInBytes), false);
+  uint8_t magic[4] = {};
+  if (stream.read(magic, sizeof(magic)) != static_cast<int>(sizeof(magic))) {
+    return false;
+  }
+
+  if (std::memcmp(magic, kStateMagic, sizeof(kStateMagic)) == 0) {
+    if (stream.getNumBytesRemaining() < static_cast<int64_t>(sizeof(int) * 2)) return false;
+
+    const int version = stream.readInt();
+    const int payloadSize = stream.readInt();
+    if (version != kStateVersion || payloadSize <= 0) return false;
+    if (stream.getNumBytesRemaining() < payloadSize) return false;
+
+    outJson.resize(static_cast<size_t>(payloadSize));
+    if (stream.read(outJson.data(), payloadSize) != payloadSize) return false;
+    return true;
+  }
+
+  // Backward compatibility with previously saved raw-JSON state payloads.
+  outJson.assign(static_cast<const char*>(data), static_cast<size_t>(sizeInBytes));
+  return true;
+}
+}  // namespace
 
 MiniAcidAudioProcessor::MiniAcidAudioProcessor()
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       storage_(juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
                    .getChildFile("MiniAcid"),
-               true) {
+               juce::JUCEApplicationBase::isStandaloneApp()) {
   rebuildSynth(static_cast<float>(SAMPLE_RATE));
 }
 
@@ -145,21 +179,39 @@ void MiniAcidAudioProcessor::getStateInformation(juce::MemoryBlock& destData) {
     return;
   }
 
-  synth_->saveSceneAs(storage_.getCurrentSceneName());
-  const auto json = storage_.exportCurrentSceneJson();
-  destData.replaceWith(json.data(), json.size());
+  const auto json = synth_->exportSceneJson();
+  if (json.empty()) {
+    destData.reset();
+    return;
+  }
+
+  juce::MemoryOutputStream stream(destData, false);
+  stream.write(kStateMagic, sizeof(kStateMagic));
+  stream.writeInt(kStateVersion);
+  stream.writeInt(static_cast<int>(json.size()));
+  stream.write(json.data(), static_cast<int>(json.size()));
 }
 
 void MiniAcidAudioProcessor::setStateInformation(const void* data, int sizeInBytes) {
   if (!data || sizeInBytes <= 0) return;
 
-  std::string json(static_cast<const char*>(data), static_cast<size_t>(sizeInBytes));
-
-  juce::SpinLock::ScopedLockType lock(audioLock_);
-  storage_.importCurrentSceneJson(json);
-  if (synth_) {
-    synth_->loadSceneByName(storage_.getCurrentSceneName());
+  std::string json;
+  if (!readStateJsonFromChunk(data, sizeInBytes, json)) {
+    juce::SpinLock::ScopedLockType lock(audioLock_);
+    rebuildSynth(static_cast<float>(getSampleRate()));
+    return;
   }
+
+  {
+    juce::SpinLock::ScopedLockType lock(audioLock_);
+    if (synth_ && synth_->importSceneJson(json)) {
+      return;
+    }
+  }
+
+  // Safe fallback for invalid/corrupt payloads.
+  juce::SpinLock::ScopedLockType lock(audioLock_);
+  rebuildSynth(static_cast<float>(getSampleRate()));
 }
 
 MiniAcid& MiniAcidAudioProcessor::synth() {
@@ -186,8 +238,7 @@ void MiniAcidAudioProcessor::runWithAudioGuard(const std::function<void()>& fn) 
 void MiniAcidAudioProcessor::rebuildSynth(float sampleRate) {
   std::string snapshot;
   if (synth_) {
-    synth_->saveSceneAs(storage_.getCurrentSceneName());
-    snapshot = storage_.exportCurrentSceneJson();
+    snapshot = synth_->exportSceneJson();
   }
 
   synth_ = std::make_unique<MiniAcid>(sampleRate > 0.0f ? sampleRate : static_cast<float>(SAMPLE_RATE), &storage_);
@@ -198,8 +249,7 @@ void MiniAcidAudioProcessor::rebuildSynth(float sampleRate) {
   lastHostPlaying_.reset();
 
   if (!snapshot.empty()) {
-    storage_.importCurrentSceneJson(snapshot);
-    synth_->loadSceneByName(storage_.getCurrentSceneName());
+    synth_->importSceneJson(snapshot);
   }
 }
 

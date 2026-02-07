@@ -447,10 +447,13 @@ bool MiniAcidDisplay::_handleGlobalKeyEvent(UIEvent& event) {
 
     if (key == '\n' || key == '\r')
     {
-      dismissSplash();
-      update();
-      // Consume Enter after splash dismissal so host wrappers do not process it.
-      return true;
+      if (splash_active_) {
+        dismissSplash();
+        update();
+        // Consume Enter after splash dismissal so host wrappers do not process it.
+        return true;
+      }
+      return false;
     }
     if (key == '[')
     {

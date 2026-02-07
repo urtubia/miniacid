@@ -162,6 +162,8 @@ public:
   bool loadSceneByName(const std::string& name);
   bool saveSceneAs(const std::string& name);
   bool createNewSceneWithName(const std::string& name);
+  std::string exportSceneJson();
+  bool importSceneJson(const std::string& json);
 
   void toggleMute303(int voiceIndex = 0);
   void toggleMuteKick();

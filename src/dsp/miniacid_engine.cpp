@@ -1681,6 +1681,19 @@ bool MiniAcid::createNewSceneWithName(const std::string& name) {
   return true;
 }
 
+std::string MiniAcid::exportSceneJson() {
+  syncSceneStateToManager();
+  return sceneManager_.dumpCurrentScene();
+}
+
+bool MiniAcid::importSceneJson(const std::string& json) {
+  if (json.empty()) return false;
+  if (!sceneManager_.loadScene(json)) return false;
+  upgradeAutomationOptionLanes();
+  applySceneStateFromManager();
+  return true;
+}
+
 void MiniAcid::loadSceneFromStorage() {
   if (sceneStorage_) {
     if (sceneStorage_->readScene(sceneManager_)) {
