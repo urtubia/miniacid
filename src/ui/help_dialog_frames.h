@@ -79,9 +79,15 @@ inline void drawHelpPageTransport(IGfx& gfx, int x, int y, int w, int h) {
   left_y += lh;
   drawHelpHeading(gfx, layout.left_x, left_y, "Playback");
   left_y += lh;
-  drawHelpItem(gfx, layout.left_x, left_y, "ALT+I / ALT+O", "303A/303B randomize", IGfxColor::Yellow());
+  drawHelpItem(gfx, layout.left_x, left_y, "ALT+J / ALT+K", "303A/303B randomize", IGfxColor::Yellow());
   left_y += lh;
-  drawHelpItem(gfx, layout.left_x, left_y, "ALT+P", "drum randomize", IGfxColor::Yellow());
+  drawHelpItem(gfx, layout.left_x, left_y, "ALT+L", "drum randomize", IGfxColor::Yellow());
+#if defined(MINIACID_PLATFORM_JUCE)
+  left_y += lh;
+  drawHelpHeading(gfx, layout.left_x, left_y, "Desktop Presets");
+  left_y += lh;
+  drawHelpItem(gfx, layout.left_x, left_y, "CMD/CTRL+S / O", "save/load preset", IGfxColor::Cyan());
+#endif
 }
 
 inline void drawHelpPage303(IGfx& gfx, int x, int y, int w, int h) {

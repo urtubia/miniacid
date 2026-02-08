@@ -230,6 +230,31 @@ void MiniAcidAudioProcessor::markSplashDismissed() {
   splashDismissed_ = true;
 }
 
+bool MiniAcidAudioProcessor::exportSceneToFile(const juce::File& file) {
+  if (file == juce::File()) return false;
+
+  std::string json;
+  {
+    juce::SpinLock::ScopedLockType lock(audioLock_);
+    if (!synth_) return false;
+    json = synth_->exportSceneJson();
+  }
+
+  if (json.empty()) return false;
+  return file.replaceWithText(juce::String::fromUTF8(json.c_str()));
+}
+
+bool MiniAcidAudioProcessor::importSceneFromFile(const juce::File& file) {
+  if (!file.existsAsFile()) return false;
+
+  const auto json = file.loadFileAsString().toStdString();
+  if (json.empty()) return false;
+
+  juce::SpinLock::ScopedLockType lock(audioLock_);
+  if (!synth_) return false;
+  return synth_->importSceneJson(json);
+}
+
 void MiniAcidAudioProcessor::runWithAudioGuard(const std::function<void()>& fn) {
   juce::SpinLock::ScopedLockType lock(audioLock_);
   fn();

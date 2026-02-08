@@ -295,7 +295,11 @@ void MiniAcidDisplay::drawSplashScreen() {
   int small_h = gfx_.fontHeight();
 
   int gap = 6;
-  int total_h = title_h + gap + small_h * 2;
+#if defined(MINIACID_PLATFORM_JUCE)
+  int total_h = title_h + gap + small_h * 4 + 5;
+#else
+  int total_h = title_h + gap + small_h * 3 + 5;
+#endif
   int start_y = (gfx_.height() - total_h) / 2;
   if (start_y < 6) start_y = 6;
 
@@ -307,8 +311,12 @@ void MiniAcidDisplay::drawSplashScreen() {
   centerText(info_y, "Use keys [ ] to move around", COLOR_WHITE);
   centerText(info_y + small_h, "Space - to start/stop sound", COLOR_WHITE);
   centerText(info_y + 2 * small_h, "ESC - for help on each page", COLOR_WHITE);
-  
+#if defined(MINIACID_PLATFORM_JUCE)
+  centerText(info_y + 3 * small_h, "Desktop: Cmd/Ctrl+S/O preset save/load", COLOR_WHITE);
+  centerText(info_y + 4 * small_h + 5, "v0.0.8", IGfxColor::Gray());
+#else
   centerText(info_y + 3 * small_h + 5, "v0.0.8", IGfxColor::Gray());
+#endif
   
   // char build_info[64];
   // snprintf(build_info, sizeof(build_info), "Built: %s %s", __DATE__, __TIME__);
@@ -483,21 +491,21 @@ bool MiniAcidDisplay::_handleGlobalKeyEvent(UIEvent& event) {
     char lowerKey = static_cast<char>(std::tolower(static_cast<unsigned char>(key)));
     if (event.alt)
     {
-      if (lowerKey == 'i')
+      if (lowerKey == 'j')
       {
         withAudioGuard([this]()
                        { mini_acid_.randomize303Pattern(0); });
         update();
         return true;
       }
-      if (lowerKey == 'o')
+      if (lowerKey == 'k')
       {
         withAudioGuard([this]()
                        { mini_acid_.randomize303Pattern(1); });
         update();
         return true;
       }
-      if (lowerKey == 'p')
+      if (lowerKey == 'l')
       {
         withAudioGuard([this]()
                        { mini_acid_.randomizeDrumPattern(); });

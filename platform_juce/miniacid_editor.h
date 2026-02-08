@@ -29,6 +29,9 @@ public:
 private:
   void timerCallback() override;
 
+  bool handlePresetFileShortcuts(const juce::KeyPress& key);
+  void exportScenePresetToFile();
+  void importScenePresetFromFile();
   UIEvent makeKeyEvent(const juce::KeyPress& key) const;
   UIEvent makeMouseEvent(EventType type, const juce::MouseEvent& event);
 
@@ -37,6 +40,7 @@ private:
   MiniAcidAudioProcessor& processor_;
   JuceDisplay display_;
   std::unique_ptr<MiniAcidDisplay> ui_;
+  std::unique_ptr<juce::FileChooser> presetFileChooser_;
   MouseButtonType lastButton_ = MOUSE_BUTTON_NONE;
   juce::Point<int> lastMousePos_;
   std::atomic<bool> isTearingDown_{false};

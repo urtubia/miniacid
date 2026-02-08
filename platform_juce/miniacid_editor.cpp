@@ -49,6 +49,10 @@ bool isEnterLikeKey(const juce::KeyPress& key) {
       || textChar == '\n';
 }
 
+bool isPresetShortcutModifierDown(const juce::ModifierKeys& mods) {
+  return mods.isCommandDown() || mods.isCtrlDown();
+}
+
 }  // namespace
 
 MiniAcidAudioProcessorEditor::MiniAcidAudioProcessorEditor(MiniAcidAudioProcessor& processor)
@@ -87,6 +91,7 @@ void MiniAcidAudioProcessorEditor::resized() {}
 
 bool MiniAcidAudioProcessorEditor::keyPressed(const juce::KeyPress& key) {
   if (isTeardownActive() || !ui_) return false;
+  if (handlePresetFileShortcuts(key)) return true;
 
   UIEvent event = makeKeyEvent(key);
 #if JUCE_DEBUG
@@ -116,6 +121,76 @@ bool MiniAcidAudioProcessorEditor::keyPressed(const juce::KeyPress& key) {
 #endif
   (void)handled;
   return true;
+}
+
+bool MiniAcidAudioProcessorEditor::handlePresetFileShortcuts(const juce::KeyPress& key) {
+  const auto mods = key.getModifiers().withFlags(juce::ComponentPeer::getCurrentModifiersRealtime().getRawFlags());
+  if (!isPresetShortcutModifierDown(mods)) return false;
+
+  juce::juce_wchar c = key.getTextCharacter();
+  if (c >= 'A' && c <= 'Z') {
+    c = static_cast<juce::juce_wchar>(c - 'A' + 'a');
+  }
+  if (c == 0) {
+    int keyCode = key.getKeyCode();
+    if (keyCode >= 'A' && keyCode <= 'Z') {
+      c = static_cast<juce::juce_wchar>(keyCode - 'A' + 'a');
+    } else if (keyCode >= 'a' && keyCode <= 'z') {
+      c = static_cast<juce::juce_wchar>(keyCode);
+    }
+  }
+
+  if (c == 's') {
+    exportScenePresetToFile();
+    return true;
+  }
+  if (c == 'o') {
+    importScenePresetFromFile();
+    return true;
+  }
+  return false;
+}
+
+void MiniAcidAudioProcessorEditor::exportScenePresetToFile() {
+  juce::File defaultDir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+  juce::File defaultFile = defaultDir.getChildFile("miniacid_scene.json");
+  presetFileChooser_ = std::make_unique<juce::FileChooser>("Export MiniAcid Scene Preset", defaultFile, "*.json");
+  constexpr int kFlags = juce::FileBrowserComponent::saveMode
+                       | juce::FileBrowserComponent::canSelectFiles
+                       | juce::FileBrowserComponent::warnAboutOverwriting;
+  presetFileChooser_->launchAsync(kFlags, [this](const juce::FileChooser& chooser) {
+    juce::File chosen = chooser.getResult();
+    presetFileChooser_.reset();
+    if (chosen == juce::File()) return;
+    if (!chosen.hasFileExtension("json")) {
+      chosen = chosen.withFileExtension(".json");
+    }
+
+    if (!processor_.exportSceneToFile(chosen)) {
+      juce::NativeMessageBox::showMessageBoxAsync(
+          juce::MessageBoxIconType::WarningIcon,
+          "Export Failed",
+          "Could not export the current scene preset.");
+    }
+  });
+}
+
+void MiniAcidAudioProcessorEditor::importScenePresetFromFile() {
+  juce::File defaultDir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+  presetFileChooser_ = std::make_unique<juce::FileChooser>("Import MiniAcid Scene Preset", defaultDir, "*.json");
+  constexpr int kFlags = juce::FileBrowserComponent::openMode
+                       | juce::FileBrowserComponent::canSelectFiles;
+  presetFileChooser_->launchAsync(kFlags, [this](const juce::FileChooser& chooser) {
+    juce::File chosen = chooser.getResult();
+    presetFileChooser_.reset();
+    if (chosen == juce::File()) return;
+    if (!processor_.importSceneFromFile(chosen)) {
+      juce::NativeMessageBox::showMessageBoxAsync(
+          juce::MessageBoxIconType::WarningIcon,
+          "Import Failed",
+          "Could not import the selected scene preset.");
+    }
+  });
 }
 
 bool MiniAcidAudioProcessorEditor::keyStateChanged(bool isKeyDown) {

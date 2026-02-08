@@ -46,6 +46,8 @@ public:
   IAudioRecorder& recorder();
   bool isSplashDismissed() const;
   void markSplashDismissed();
+  bool exportSceneToFile(const juce::File& file);
+  bool importSceneFromFile(const juce::File& file);
 
   void runWithAudioGuard(const std::function<void()>& fn);
 

@@ -83,6 +83,7 @@ target_include_directories(miniacid_juce PRIVATE
 target_compile_features(miniacid_juce PRIVATE cxx_std_17)
 
 target_compile_definitions(miniacid_juce PRIVATE
+  MINIACID_PLATFORM_JUCE=1
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
   JUCE_IGNORE_VST3_MISMATCHED_PARAMETER_ID_WARNING=1
