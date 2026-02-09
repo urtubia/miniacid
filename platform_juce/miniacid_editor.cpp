@@ -152,7 +152,8 @@ bool MiniAcidAudioProcessorEditor::handlePresetFileShortcuts(const juce::KeyPres
 }
 
 void MiniAcidAudioProcessorEditor::exportScenePresetToFile() {
-  juce::File defaultDir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+  juce::File defaultDir = processor_.sceneWorkingDirectory();
+  defaultDir.createDirectory();
   juce::File defaultFile = defaultDir.getChildFile("miniacid_scene.json");
   presetFileChooser_ = std::make_unique<juce::FileChooser>("Export MiniAcid Scene Preset", defaultFile, "*.json");
   constexpr int kFlags = juce::FileBrowserComponent::saveMode
@@ -176,7 +177,8 @@ void MiniAcidAudioProcessorEditor::exportScenePresetToFile() {
 }
 
 void MiniAcidAudioProcessorEditor::importScenePresetFromFile() {
-  juce::File defaultDir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+  juce::File defaultDir = processor_.sceneWorkingDirectory();
+  defaultDir.createDirectory();
   presetFileChooser_ = std::make_unique<juce::FileChooser>("Import MiniAcid Scene Preset", defaultDir, "*.json");
   constexpr int kFlags = juce::FileBrowserComponent::openMode
                        | juce::FileBrowserComponent::canSelectFiles;

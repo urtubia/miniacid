@@ -16,7 +16,7 @@ void SceneStorageJuce::initializeStorage() {
   if (persistToDisk_) {
     baseDirectory_.createDirectory();
     loadStoredSceneName();
-    loadScenesFromDisk();
+    loadScenesFromDisk(true);
   }
 }
 
@@ -43,6 +43,41 @@ juce::File SceneStorageJuce::currentSceneNameFile() const {
   return baseDirectory_.getChildFile(kSceneNameFile);
 }
 
+SceneStorageJuce::SceneRevision SceneStorageJuce::revisionForFile(const juce::File& file) const {
+  if (!file.existsAsFile()) return {};
+  SceneRevision revision;
+  revision.modifiedMillis = file.getLastModificationTime().toMilliseconds();
+  revision.sizeBytes = file.getSize();
+  return revision;
+}
+
+bool SceneStorageJuce::hasExternalConflict(const std::string& name,
+                                           const juce::File& file,
+                                           SceneRevision currentRevision) {
+  auto knownIt = knownRevisions_.find(name);
+  if (knownIt == knownRevisions_.end()) return false;
+  if (knownIt->second == currentRevision) return false;
+
+  // Two-step overwrite confirmation: first conflicting save fails, second one with
+  // unchanged external revision succeeds as an explicit overwrite.
+  auto pendingIt = pendingConflictRevisions_.find(name);
+  if (pendingIt != pendingConflictRevisions_.end() && pendingIt->second == currentRevision) {
+    pendingConflictRevisions_.erase(pendingIt);
+    return false;
+  }
+
+  (void)file;
+  pendingConflictRevisions_[name] = currentRevision;
+  return true;
+}
+
+bool SceneStorageJuce::writeSceneFileAtomically(const juce::File& target, const std::string& data) const {
+  juce::TemporaryFile temp(target);
+  juce::File tempFile = temp.getFile();
+  if (!tempFile.replaceWithText(juce::String::fromUTF8(data.c_str()))) return false;
+  return temp.overwriteTargetFileWithTemporary();
+}
+
 void SceneStorageJuce::loadStoredSceneName() {
   auto sceneNameFile = currentSceneNameFile();
   if (!sceneNameFile.existsAsFile()) return;
@@ -53,13 +88,17 @@ void SceneStorageJuce::loadStoredSceneName() {
   }
 }
 
-bool SceneStorageJuce::persistCurrentSceneName() const {
+bool SceneStorageJuce::persistCurrentSceneName() {
   if (!persistToDisk_) return true;
-  return currentSceneNameFile().replaceWithText(currentSceneName_);
+  auto nameFile = currentSceneNameFile();
+  return writeSceneFileAtomically(nameFile, currentSceneName_);
 }
 
-void SceneStorageJuce::loadScenesFromDisk() {
+void SceneStorageJuce::loadScenesFromDisk(bool clearExisting) {
   if (!persistToDisk_ || !baseDirectory_.exists()) return;
+  if (clearExisting) {
+    sceneData_.clear();
+  }
 
   juce::Array<juce::File> files;
   baseDirectory_.findChildFiles(files, juce::File::findFiles, false, "*.json");
@@ -68,6 +107,9 @@ void SceneStorageJuce::loadScenesFromDisk() {
     const auto json = file.loadFileAsString().toStdString();
     if (!json.empty()) {
       sceneData_[sceneName] = json;
+      if (knownRevisions_.find(sceneName) == knownRevisions_.end()) {
+        knownRevisions_[sceneName] = revisionForFile(file);
+      }
     }
   }
 }
@@ -75,22 +117,23 @@ void SceneStorageJuce::loadScenesFromDisk() {
 bool SceneStorageJuce::readScene(std::string& out) {
   const auto name = normalizeSceneName(currentSceneName_);
 
-  auto it = sceneData_.find(name);
-  if (it != sceneData_.end() && !it->second.empty()) {
-    out = it->second;
-    return true;
+  if (persistToDisk_) {
+    auto file = sceneFileForName(name);
+    if (file.existsAsFile()) {
+      auto json = file.loadFileAsString().toStdString();
+      if (!json.empty()) {
+        sceneData_[name] = json;
+        knownRevisions_[name] = revisionForFile(file);
+        pendingConflictRevisions_.erase(name);
+        out = json;
+        return true;
+      }
+    }
   }
 
-  if (!persistToDisk_) return false;
-
-  auto file = sceneFileForName(name);
-  if (!file.existsAsFile()) return false;
-
-  auto json = file.loadFileAsString().toStdString();
-  if (json.empty()) return false;
-
-  sceneData_[name] = json;
-  out = json;
+  auto it = sceneData_.find(name);
+  if (it == sceneData_.end() || it->second.empty()) return false;
+  out = it->second;
   return true;
 }
 
@@ -99,11 +142,20 @@ bool SceneStorageJuce::writeScene(const std::string& data) {
   currentSceneName_ = name;
 
   sceneData_[name] = data;
-  persistCurrentSceneName();
-
+  if (!persistCurrentSceneName()) return false;
   if (!persistToDisk_) return true;
 
-  return sceneFileForName(name).replaceWithText(juce::String::fromUTF8(data.c_str()));
+  juce::File file = sceneFileForName(name);
+  SceneRevision currentRevision = revisionForFile(file);
+  if (hasExternalConflict(name, file, currentRevision)) {
+    return false;
+  }
+
+  if (!writeSceneFileAtomically(file, data)) return false;
+
+  knownRevisions_[name] = revisionForFile(file);
+  pendingConflictRevisions_.erase(name);
+  return true;
 }
 
 bool SceneStorageJuce::readScene(SceneManager& manager) {
@@ -119,6 +171,8 @@ bool SceneStorageJuce::writeScene(const SceneManager& manager) {
 }
 
 std::vector<std::string> SceneStorageJuce::getAvailableSceneNames() const {
+  const_cast<SceneStorageJuce*>(this)->loadScenesFromDisk(true);
+
   std::vector<std::string> names;
   names.reserve(sceneData_.size() + 1);
 
@@ -154,4 +208,8 @@ std::string SceneStorageJuce::exportCurrentSceneJson() const {
 bool SceneStorageJuce::importCurrentSceneJson(const std::string& json) {
   if (json.empty()) return false;
   return writeScene(json);
+}
+
+juce::File SceneStorageJuce::workingDirectory() const {
+  return baseDirectory_;
 }

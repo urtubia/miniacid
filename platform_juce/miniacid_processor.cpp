@@ -41,8 +41,17 @@ bool readStateJsonFromChunk(const void* data, int sizeInBytes, std::string& outJ
 MiniAcidAudioProcessor::MiniAcidAudioProcessor()
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       storage_(juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-                   .getChildFile("MiniAcid"),
-               juce::JUCEApplicationBase::isStandaloneApp()) {
+                   .getChildFile("MiniAcid")
+                   .getChildFile("Scenes"),
+               true) {
+#if JUCE_DEBUG
+  DBG("MiniAcidAudioProcessor constructor");
+  auto scenesDirectory = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                             .getChildFile("MiniAcid")
+                             .getChildFile("Scenes");
+  DBG("[MiniAcid] Processor constructor: " + scenesDirectory.getFullPathName());
+  DBG("[MiniAcid] Scenes directory: " + scenesDirectory.getFullPathName());
+#endif
   rebuildSynth(static_cast<float>(SAMPLE_RATE));
 }
 
@@ -253,6 +262,10 @@ bool MiniAcidAudioProcessor::importSceneFromFile(const juce::File& file) {
   juce::SpinLock::ScopedLockType lock(audioLock_);
   if (!synth_) return false;
   return synth_->importSceneJson(json);
+}
+
+juce::File MiniAcidAudioProcessor::sceneWorkingDirectory() const {
+  return storage_.workingDirectory();
 }
 
 void MiniAcidAudioProcessor::runWithAudioGuard(const std::function<void()>& fn) {

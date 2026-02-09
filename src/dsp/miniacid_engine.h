@@ -318,7 +318,7 @@ private:
   uint8_t automationSampleCountdown_;
 
   void loadSceneFromStorage();
-  void saveSceneToStorage();
+  bool saveSceneToStorage();
   void applySceneStateFromManager();
   void syncSceneStateToManager();
 

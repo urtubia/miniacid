@@ -393,7 +393,9 @@ void MiniAcid::stop() {
     sceneManager_.setSongPosition(clampSongPosition(songPlayheadPosition_));
   }
 
-  saveSceneToStorage();
+#if !defined(MINIACID_PLATFORM_JUCE) || !MINIACID_PLATFORM_JUCE
+  (void)saveSceneToStorage();
+#endif
 }
 
 void MiniAcid::setBpm(float bpm) {
@@ -1668,8 +1670,7 @@ bool MiniAcid::loadSceneByName(const std::string& name) {
 bool MiniAcid::saveSceneAs(const std::string& name) {
   if (!sceneStorage_) return false;
   sceneStorage_->setCurrentSceneName(name);
-  saveSceneToStorage();
-  return true;
+  return saveSceneToStorage();
 }
 
 bool MiniAcid::createNewSceneWithName(const std::string& name) {
@@ -1677,8 +1678,7 @@ bool MiniAcid::createNewSceneWithName(const std::string& name) {
   sceneStorage_->setCurrentSceneName(name);
   sceneManager_.loadDefaultScene();
   applySceneStateFromManager();
-  saveSceneToStorage();
-  return true;
+  return saveSceneToStorage();
 }
 
 std::string MiniAcid::exportSceneJson() {
@@ -1705,10 +1705,10 @@ void MiniAcid::loadSceneFromStorage() {
   upgradeAutomationOptionLanes();
 }
 
-void MiniAcid::saveSceneToStorage() {
-  if (!sceneStorage_) return;
+bool MiniAcid::saveSceneToStorage() {
+  if (!sceneStorage_) return false;
   syncSceneStateToManager();
-  sceneStorage_->writeScene(sceneManager_);
+  return sceneStorage_->writeScene(sceneManager_);
 }
 
 void MiniAcid::upgradeAutomationOptionLanes() {
