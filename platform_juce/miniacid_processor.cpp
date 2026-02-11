@@ -140,7 +140,7 @@ bool MiniAcidAudioProcessor::hasEditor() const {
 }
 
 const juce::String MiniAcidAudioProcessor::getName() const {
-  return JucePlugin_Name;
+  return JucePlugin_Name; // Defined by project settings
 }
 
 bool MiniAcidAudioProcessor::acceptsMidi() const {

@@ -1,6 +1,7 @@
 #include "juce_display.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "../fonts/Adafruit5x7.h"
 #include "../fonts/FreeMono24pt7b.h"
@@ -194,9 +195,26 @@ void JuceDisplay::fillRect(int x, int y, int w, int h, IGfxColor color) {
 }
 
 void JuceDisplay::drawLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1) {
-  juce::Graphics g(backBuffer_);
-  g.setColour(toJuceColor(textColor_));
-  g.drawLine(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(x1), static_cast<float>(y1), 1.0f);
+  // Match Cardputer/SDL behavior: integer Bresenham line without anti-aliasing.
+  int dx = std::abs(static_cast<int>(x1 - x0));
+  int sx = x0 < x1 ? 1 : -1;
+  int dy = -std::abs(static_cast<int>(y1 - y0));
+  int sy = y0 < y1 ? 1 : -1;
+  int err = dx + dy;
+
+  while (true) {
+    drawPixel(x0, y0, textColor_);
+    if (x0 == x1 && y0 == y1) break;
+    int e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x0 += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y0 += sy;
+    }
+  }
 }
 
 void JuceDisplay::setRotation(int rot) {
@@ -276,9 +294,20 @@ int JuceDisplay::fontHeight() const {
 void JuceDisplay::paintTo(juce::Graphics& g, juce::Rectangle<int> bounds) const {
   g.fillAll(juce::Colours::black);
   g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
-  // g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
-  // g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-  g.drawImage(backBuffer_, bounds.toFloat(), juce::RectanglePlacement::stretchToFit);
+
+  // Keep integer scaling for a crisp pixel-art look.
+  const int scaleX = bounds.getWidth() / width_;
+  const int scaleY = bounds.getHeight() / height_;
+  const int scale = std::max(1, std::min(scaleX, scaleY));
+
+  const int drawW = width_ * scale;
+  const int drawH = height_ * scale;
+  const int drawX = bounds.getX() + (bounds.getWidth() - drawW) / 2;
+  const int drawY = bounds.getY() + (bounds.getHeight() - drawH) / 2;
+
+  g.drawImage(backBuffer_,
+              drawX, drawY, drawW, drawH,
+              0, 0, width_, height_);
 }
 
 juce::Colour JuceDisplay::toJuceColor(IGfxColor color) {
