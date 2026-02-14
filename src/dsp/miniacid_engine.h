@@ -101,6 +101,8 @@ public:
   bool isClapMuted() const;
   bool is303DelayEnabled(int voiceIndex = 0) const;
   bool is303DistortionEnabled(int voiceIndex = 0) const;
+  void set303DelayEnabled(int voiceIndex, bool enabled);
+  void set303DistortionEnabled(int voiceIndex, bool enabled);
   const Parameter& parameter303(TB303ParamId id, int voiceIndex = 0) const;
   const Parameter& drumParameter(DrumAutomationParamId id) const;
   const AutomationLane* automationLane303(TB303ParamId id, int voiceIndex = 0) const;

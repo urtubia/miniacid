@@ -941,6 +941,8 @@ void SceneJsonObserver::handlePrimitiveNumber(double value, bool isInteger) {
       synthParameters_[synthIdx].envDecay = fval;
     } else if (lastKey_ == "oscType") {
       synthParameters_[synthIdx].oscType = static_cast<int>(value);
+    } else if (lastKey_ == "volume") {
+      synthParameters_[synthIdx].volume = fval;
     }
     return;
   }

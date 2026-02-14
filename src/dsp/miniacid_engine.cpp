@@ -483,6 +483,26 @@ bool MiniAcid::is303DistortionEnabled(int voiceIndex) const {
   int idx = clamp303Voice(voiceIndex);
   return idx == 0 ? distortion303Enabled : distortion3032Enabled;
 }
+void MiniAcid::set303DelayEnabled(int voiceIndex, bool enabled) {
+  int idx = clamp303Voice(voiceIndex);
+  if (idx == 0) {
+    delay303Enabled = enabled;
+    delay303.setEnabled(delay303Enabled);
+  } else {
+    delay3032Enabled = enabled;
+    delay3032.setEnabled(delay3032Enabled);
+  }
+}
+void MiniAcid::set303DistortionEnabled(int voiceIndex, bool enabled) {
+  int idx = clamp303Voice(voiceIndex);
+  if (idx == 0) {
+    distortion303Enabled = enabled;
+    distortion303.setEnabled(distortion303Enabled);
+  } else {
+    distortion3032Enabled = enabled;
+    distortion3032.setEnabled(distortion3032Enabled);
+  }
+}
 const Parameter& MiniAcid::parameter303(TB303ParamId id, int voiceIndex) const {
   int idx = clamp303Voice(voiceIndex);
   return idx == 0 ? voice303.parameter(id) : voice3032.parameter(id);
@@ -832,23 +852,11 @@ void MiniAcid::toggleMuteRim() { muteRim = !muteRim; }
 void MiniAcid::toggleMuteClap() { muteClap = !muteClap; }
 void MiniAcid::toggleDelay303(int voiceIndex) {
   int idx = clamp303Voice(voiceIndex);
-  if (idx == 0) {
-    delay303Enabled = !delay303Enabled;
-    delay303.setEnabled(delay303Enabled);
-  } else {
-    delay3032Enabled = !delay3032Enabled;
-    delay3032.setEnabled(delay3032Enabled);
-  }
+  set303DelayEnabled(idx, !is303DelayEnabled(idx));
 }
 void MiniAcid::toggleDistortion303(int voiceIndex) {
   int idx = clamp303Voice(voiceIndex);
-  if (idx == 0) {
-    distortion303Enabled = !distortion303Enabled;
-    distortion303.setEnabled(distortion303Enabled);
-  } else {
-    distortion3032Enabled = !distortion3032Enabled;
-    distortion3032.setEnabled(distortion3032Enabled);
-  }
+  set303DistortionEnabled(idx, !is303DistortionEnabled(idx));
 }
 
 void MiniAcid::setDrumPatternIndex(int patternIndex) {
@@ -1758,12 +1766,14 @@ void MiniAcid::applySceneStateFromManager() {
   voice303.setParameter(TB303ParamId::EnvAmount, paramsA.envAmount);
   voice303.setParameter(TB303ParamId::EnvDecay, paramsA.envDecay);
   voice303.setParameter(TB303ParamId::Oscillator, static_cast<float>(paramsA.oscType));
+  voice303.setParameter(TB303ParamId::MainVolume, paramsA.volume);
 
   voice3032.setParameter(TB303ParamId::Cutoff, paramsB.cutoff);
   voice3032.setParameter(TB303ParamId::Resonance, paramsB.resonance);
   voice3032.setParameter(TB303ParamId::EnvAmount, paramsB.envAmount);
   voice3032.setParameter(TB303ParamId::EnvDecay, paramsB.envDecay);
   voice3032.setParameter(TB303ParamId::Oscillator, static_cast<float>(paramsB.oscType));
+  voice3032.setParameter(TB303ParamId::MainVolume, paramsB.volume);
   distortion303.setEnabled(distortion303Enabled);
   distortion3032.setEnabled(distortion3032Enabled);
   delay303.setEnabled(delay303Enabled);
@@ -1814,6 +1824,7 @@ void MiniAcid::syncSceneStateToManager() {
   paramsA.envAmount = voice303.parameterValue(TB303ParamId::EnvAmount);
   paramsA.envDecay = voice303.parameterValue(TB303ParamId::EnvDecay);
   paramsA.oscType = voice303.oscillatorIndex();
+  paramsA.volume = voice303.parameterValue(TB303ParamId::MainVolume);
   sceneManager_.setSynthParameters(0, paramsA);
 
   SynthParameters paramsB;
@@ -1822,6 +1833,7 @@ void MiniAcid::syncSceneStateToManager() {
   paramsB.envAmount = voice3032.parameterValue(TB303ParamId::EnvAmount);
   paramsB.envDecay = voice3032.parameterValue(TB303ParamId::EnvDecay);
   paramsB.oscType = voice3032.oscillatorIndex();
+  paramsB.volume = voice3032.parameterValue(TB303ParamId::MainVolume);
   sceneManager_.setSynthParameters(1, paramsB);
 }
 

@@ -154,6 +154,7 @@ struct SynthParameters {
   float envAmount = 400.0f;
   float envDecay = 420.0f;
   int oscType = 0;
+  float volume = 0.8f;
 };
 
 enum class SongTrack : uint8_t {
@@ -793,6 +794,8 @@ bool SceneManager::writeSceneJson(TWriter&& writer) const {
     if (!writeFloat(synthParameters_[i].envDecay)) return false;
     if (!writeLiteral(",\"oscType\":")) return false;
     if (!writeInt(synthParameters_[i].oscType)) return false;
+    if (!writeLiteral(",\"volume\":")) return false;
+    if (!writeFloat(synthParameters_[i].volume)) return false;
     if (!writeChar('}')) return false;
   }
   if (!writeChar(']')) return false;

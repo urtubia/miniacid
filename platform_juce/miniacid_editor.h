@@ -47,5 +47,5 @@ private:
 
   static constexpr int kDisplayWidth = 240;
   static constexpr int kDisplayHeight = 135;
-  static constexpr int kDisplayScale = 3;
+  static constexpr int kDisplayScale = 2;
 };

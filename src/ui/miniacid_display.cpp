@@ -313,9 +313,9 @@ void MiniAcidDisplay::drawSplashScreen() {
   centerText(info_y + 2 * small_h, "ESC - for help on each page", COLOR_WHITE);
 #if defined(MINIACID_PLATFORM_JUCE)
   centerText(info_y + 3 * small_h, "Desktop: Cmd/Ctrl+S/O preset save/load", COLOR_WHITE);
-  centerText(info_y + 4 * small_h + 5, "v0.0.8", IGfxColor::Gray());
+  centerText(info_y + 4 * small_h + 5, "v0.0.9", IGfxColor::Gray());
 #else
-  centerText(info_y + 3 * small_h + 5, "v0.0.8", IGfxColor::Gray());
+  centerText(info_y + 3 * small_h + 5, "v0.0.9", IGfxColor::Gray());
 #endif
   
   // char build_info[64];

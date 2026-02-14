@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -77,11 +78,19 @@ private:
     std::string filename_ = "miniacid-noop.wav";
   };
 
+  static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+  void applyHostParametersToEngine();
+  void syncEngineStateToHostParameters();
+  float hostParameterValue(const char* paramId) const;
+  void setHostParameterValue(const char* paramId, float value);
+  void resetHostParameterCache();
+
   void rebuildSynth(float sampleRate);
   HostTransportState readHostTransportState() const;
   void applyHostTransportSync(const HostTransportState& hostState);
 
   juce::SpinLock audioLock_;
+  juce::AudioProcessorValueTreeState apvts_;
   SceneStorageJuce storage_;
   std::unique_ptr<MiniAcid> synth_;
   std::vector<int16_t> audioScratch_;
@@ -89,5 +98,7 @@ private:
   MiniMidiRouter midiRouter_;
   std::optional<float> lastSyncedHostTempoBpm_;
   std::optional<bool> lastHostPlaying_;
+  std::array<float, 23> lastAppliedHostParameterValues_{};
+  bool hostParameterCacheInitialized_ = false;
   bool splashDismissed_ = false;
 };
