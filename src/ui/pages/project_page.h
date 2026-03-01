@@ -1,8 +1,10 @@
 #pragma once
 
+#include <memory>
 #include "../ui_core.h"
 #include "../ui_colors.h"
 #include "../ui_utils.h"
+#include "../components/button_component.h"
 
 class ProjectPage : public IPage{
  public:
@@ -12,7 +14,6 @@ class ProjectPage : public IPage{
   const std::string & getTitle() const override;
 
  private:
-  enum class MainFocus { Load = 0, SaveAs, New };
   enum class DialogType { None = 0, Load, SaveAs };
   enum class DialogFocus { List = 0, Cancel };
   enum class SaveDialogFocus { Input = 0, Randomize, Save, Cancel };
@@ -33,7 +34,6 @@ class ProjectPage : public IPage{
   IGfx& gfx_;
   MiniAcid& mini_acid_;
   AudioGuard& audio_guard_;
-  MainFocus main_focus_;
   DialogType dialog_type_;
   DialogFocus dialog_focus_;
   SaveDialogFocus save_dialog_focus_;
@@ -41,4 +41,17 @@ class ProjectPage : public IPage{
   int scroll_offset_;
   std::vector<std::string> scenes_;
   std::string save_name_;
+
+  // Main page buttons
+  std::shared_ptr<ButtonComponent> btn_load_;
+  std::shared_ptr<ButtonComponent> btn_save_as_;
+  std::shared_ptr<ButtonComponent> btn_new_;
+
+  // Load dialog buttons
+  std::shared_ptr<ButtonComponent> dialog_cancel_;
+
+  // Save dialog buttons
+  std::shared_ptr<ButtonComponent> dialog_randomize_;
+  std::shared_ptr<ButtonComponent> dialog_save_;
+  std::shared_ptr<ButtonComponent> dialog_save_cancel_;
 };

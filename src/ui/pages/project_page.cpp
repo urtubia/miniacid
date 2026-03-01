@@ -36,13 +36,25 @@ ProjectPage::ProjectPage(IGfx& gfx, MiniAcid& mini_acid, AudioGuard& audio_guard
   : gfx_(gfx),
     mini_acid_(mini_acid),
     audio_guard_(audio_guard),
-    main_focus_(MainFocus::Load),
     dialog_type_(DialogType::None),
     dialog_focus_(DialogFocus::List),
     save_dialog_focus_(SaveDialogFocus::Input),
     selection_index_(0),
     scroll_offset_(0),
     save_name_(generateMemorableName()) {
+
+  btn_load_ = std::make_shared<ButtonComponent>("Load", [this]() { openLoadDialog(); });
+  btn_save_as_ = std::make_shared<ButtonComponent>("Save As", [this]() { openSaveDialog(); });
+  btn_new_ = std::make_shared<ButtonComponent>("New", [this]() { createNewScene(); });
+  addChild(btn_load_);
+  addChild(btn_save_as_);
+  addChild(btn_new_);
+
+  dialog_cancel_ = std::make_shared<ButtonComponent>("Cancel", [this]() { closeDialog(); });
+  dialog_randomize_ = std::make_shared<ButtonComponent>("Randomize", [this]() { randomizeSaveName(); });
+  dialog_save_ = std::make_shared<ButtonComponent>("Save", [this]() { saveCurrentScene(); });
+  dialog_save_cancel_ = std::make_shared<ButtonComponent>("Cancel", [this]() { closeDialog(); });
+
   refreshScenes();
 }
 
@@ -184,7 +196,26 @@ bool ProjectPage::handleSaveDialogInput(char key) {
 }
 
 bool ProjectPage::handleEvent(UIEvent& ui_event) {
-  if (ui_event.event_type != MINIACID_KEY_DOWN) return false;
+  // Let dialog button components handle mouse events first
+  if (dialog_type_ == DialogType::Load) {
+    if (dialog_cancel_->handleEvent(ui_event)) return true;
+  }
+  if (dialog_type_ == DialogType::SaveAs) {
+    if (dialog_randomize_->handleEvent(ui_event)) return true;
+    if (dialog_save_->handleEvent(ui_event)) return true;
+    if (dialog_save_cancel_->handleEvent(ui_event)) return true;
+  }
+
+  if (ui_event.event_type != MINIACID_KEY_DOWN) {
+    // For non-keyboard events when no dialog is open, let Container handle
+    // (routes mouse to main buttons)
+    if (dialog_type_ == DialogType::None) {
+      return Container::handleEvent(ui_event);
+    }
+    return false;
+  }
+
+  // --- Keyboard handling ---
 
   if (dialog_type_ == DialogType::Load) {
     switch (ui_event.scancode) {
@@ -280,14 +311,13 @@ bool ProjectPage::handleEvent(UIEvent& ui_event) {
     return false;
   }
 
+  // No dialog open — keyboard navigation between main buttons
   switch (ui_event.scancode) {
     case MINIACID_LEFT:
-      if (main_focus_ == MainFocus::SaveAs) main_focus_ = MainFocus::Load;
-      else if (main_focus_ == MainFocus::New) main_focus_ = MainFocus::SaveAs;
+      focusPrev();
       return true;
     case MINIACID_RIGHT:
-      if (main_focus_ == MainFocus::Load) main_focus_ = MainFocus::SaveAs;
-      else if (main_focus_ == MainFocus::SaveAs) main_focus_ = MainFocus::New;
+      focusNext();
       return true;
     case MINIACID_UP:
     case MINIACID_DOWN:
@@ -296,19 +326,8 @@ bool ProjectPage::handleEvent(UIEvent& ui_event) {
       break;
   }
 
-  char key = ui_event.key;
-  if (key == '\n' || key == '\r') {
-    if (main_focus_ == MainFocus::Load) {
-      openLoadDialog();
-      return true;
-    } else if (main_focus_ == MainFocus::SaveAs) {
-      openSaveDialog();
-      return true;
-    } else if (main_focus_ == MainFocus::New) {
-      return createNewScene();
-    }
-  }
-  return false;
+  // Enter is handled by the focused ButtonComponent via Container::handleEvent
+  return Container::handleEvent(ui_event);
 }
 
 const std::string & ProjectPage::getTitle() const {
@@ -342,15 +361,13 @@ void ProjectPage::draw(IGfx& gfx) {
   int spacing = 6;
   int total_w = btn_w * 3 + spacing * 2;
   int start_x = x + (w - total_w) / 2;
-  const char* labels[3] = {"Load", "Save As", "New"};
-  for (int i = 0; i < 3; ++i) {
-    int btn_x = start_x + i * (btn_w + spacing);
-    bool focused = (dialog_type_ == DialogType::None && static_cast<int>(main_focus_) == i);
-    gfx.fillRect(btn_x, btn_y, btn_w, btn_h, COLOR_PANEL);
-    gfx.drawRect(btn_x, btn_y, btn_w, btn_h, focused ? COLOR_ACCENT : COLOR_LABEL);
-    int btn_tw = textWidth(gfx, labels[i]);
-    gfx.drawText(btn_x + (btn_w - btn_tw) / 2, btn_y + (btn_h - line_h) / 2, labels[i]);
-  }
+
+  btn_load_->setBoundaries({start_x, btn_y, btn_w, btn_h});
+  btn_save_as_->setBoundaries({start_x + btn_w + spacing, btn_y, btn_w, btn_h});
+  btn_new_->setBoundaries({start_x + 2 * (btn_w + spacing), btn_y, btn_w, btn_h});
+  btn_load_->draw(gfx);
+  btn_save_as_->draw(gfx);
+  btn_new_->draw(gfx);
 
   gfx.setTextColor(COLOR_LABEL);
   gfx.drawText(x, btn_y + btn_h + 6, "Enter to act, arrows to move focus");
@@ -412,12 +429,9 @@ void ProjectPage::draw(IGfx& gfx) {
     if (cancel_w > dialog_w - 8) cancel_w = dialog_w - 8;
     int cancel_x = dialog_x + dialog_w - cancel_w - 4;
     int cancel_y = dialog_y + dialog_h - cancel_h - 4;
-    bool cancelFocused = dialog_focus_ == DialogFocus::Cancel;
-    gfx.fillRect(cancel_x, cancel_y, cancel_w, cancel_h, COLOR_PANEL);
-    gfx.drawRect(cancel_x, cancel_y, cancel_w, cancel_h, cancelFocused ? COLOR_ACCENT : COLOR_LABEL);
-    const char* cancelLabel = "Cancel";
-    int cancel_tw = textWidth(gfx, cancelLabel);
-    gfx.drawText(cancel_x + (cancel_w - cancel_tw) / 2, cancel_y + (cancel_h - line_h) / 2, cancelLabel);
+    dialog_cancel_->setFocused(dialog_focus_ == DialogFocus::Cancel);
+    dialog_cancel_->setBoundaries({cancel_x, cancel_y, cancel_w, cancel_h});
+    dialog_cancel_->draw(gfx);
     return;
   }
 
@@ -433,23 +447,25 @@ void ProjectPage::draw(IGfx& gfx) {
     gfx.drawRect(dialog_x + 4, input_y, dialog_w - 8, input_h, inputFocused ? COLOR_ACCENT : COLOR_LABEL);
     gfx.drawText(dialog_x + 8, input_y + (input_h - line_h) / 2, save_name_.c_str());
 
-    const char* btnLabels[] = {"Randomize", "Save", "Cancel"};
-    SaveDialogFocus btnFocusOrder[] = {SaveDialogFocus::Randomize, SaveDialogFocus::Save, SaveDialogFocus::Cancel};
-    int btnCount = 3;
     int btnAreaY = input_y + input_h + 8;
     int btnAreaH = line_h + 8;
     int btnSpacing = 6;
     int btnAreaW = dialog_w - 12;
     int btnStartX = dialog_x + 6;
+    int btnCount = 3;
     int btnWidth = (btnAreaW - btnSpacing * (btnCount - 1)) / btnCount;
     if (btnWidth < 50) btnWidth = 50;
-    for (int i = 0; i < btnCount; ++i) {
-      int bx = btnStartX + i * (btnWidth + btnSpacing);
-      bool focused = save_dialog_focus_ == btnFocusOrder[i];
-      gfx.fillRect(bx, btnAreaY, btnWidth, btnAreaH, COLOR_PANEL);
-      gfx.drawRect(bx, btnAreaY, btnWidth, btnAreaH, focused ? COLOR_ACCENT : COLOR_LABEL);
-      int tw = textWidth(gfx, btnLabels[i]);
-      gfx.drawText(bx + (btnWidth - tw) / 2, btnAreaY + (btnAreaH - line_h) / 2, btnLabels[i]);
-    }
+
+    dialog_randomize_->setFocused(save_dialog_focus_ == SaveDialogFocus::Randomize);
+    dialog_save_->setFocused(save_dialog_focus_ == SaveDialogFocus::Save);
+    dialog_save_cancel_->setFocused(save_dialog_focus_ == SaveDialogFocus::Cancel);
+
+    dialog_randomize_->setBoundaries({btnStartX, btnAreaY, btnWidth, btnAreaH});
+    dialog_save_->setBoundaries({btnStartX + btnWidth + btnSpacing, btnAreaY, btnWidth, btnAreaH});
+    dialog_save_cancel_->setBoundaries({btnStartX + 2 * (btnWidth + btnSpacing), btnAreaY, btnWidth, btnAreaH});
+
+    dialog_randomize_->draw(gfx);
+    dialog_save_->draw(gfx);
+    dialog_save_cancel_->draw(gfx);
   }
 }
