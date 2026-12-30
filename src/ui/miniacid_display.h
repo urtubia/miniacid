@@ -10,10 +10,12 @@ class MultiPageTitleIndicator;
 class PageHintNavigator;
 class TransportBpmHeader;
 
-class MiniAcidDisplay {
+class MiniAcidDisplay : public IUIStateProvider {
 public:
   MiniAcidDisplay(IGfx& gfx, MiniAcid& mini_acid);
-  ~MiniAcidDisplay();
+  ~MiniAcidDisplay() override;
+  UIPageState currentPageState() const override;
+  void setUIStateListener(IUIStateListener* listener) override;
   void setAudioGuard(AudioGuard guard);
   void setAudioRecorder(IAudioRecorder* recorder);
   void setSplashDismissedCallback(std::function<void()> callback);
@@ -46,7 +48,16 @@ private:
   std::function<void()> splash_dismissed_callback_;
   bool splash_dismiss_notified_ = false;
   IAudioRecorder* audio_recorder_ = nullptr;
-  std::vector<std::unique_ptr<IPage>> pages_;
+  struct PageEntry {
+    UIPageId id;
+    int voiceIndex;
+    std::unique_ptr<IPage> page;
+  };
+  std::vector<PageEntry> pages_;
+  IUIStateListener* state_listener_ = nullptr;
+  UIPageState last_state_{};
+  void publishPageState();
+  bool processEvent(UIEvent event);
   Container mute_buttons_container_;
   bool mute_buttons_initialized_ = false;
   std::unique_ptr<PageHintNavigator> page_hint_navigator_;

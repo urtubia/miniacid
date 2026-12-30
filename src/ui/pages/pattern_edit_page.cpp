@@ -758,8 +758,8 @@ void NotesPatternEditPage::draw(IGfx& gfx) {
 
 PatternEditPage::PatternEditPage(IGfx& gfx, MiniAcid& mini_acid, AudioGuard& audio_guard, int voice_index)
   : title_(voice_index == 0 ? "303A PATTERNS" : "303B PATTERNS") {
-  addPage(std::make_shared<NotesPatternEditPage>(gfx, mini_acid, audio_guard, voice_index));
-  addPage(std::make_shared<PatternAutomationPage>(gfx, mini_acid, audio_guard, voice_index));
+  addPage(UISubPageId::Notes, std::make_shared<NotesPatternEditPage>(gfx, mini_acid, audio_guard, voice_index));
+  addPage(UISubPageId::Automation, std::make_shared<PatternAutomationPage>(gfx, mini_acid, audio_guard, voice_index));
 }
 
 const std::string & PatternEditPage::getTitle() const {

@@ -6,6 +6,7 @@
 #include <SDL.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
+#include "wasm_ui_state.h"
 #endif
 
 #include "sdl_display.h"
@@ -32,6 +33,9 @@ struct AudioContext {
 };
 
 struct AppState {
+#ifdef __EMSCRIPTEN__
+  WasmUIState uiState;
+#endif
   AppState() : audio(SAMPLE_RATE) {}
   AudioContext audio;
   IGfx* gfx = nullptr;
@@ -266,6 +270,7 @@ int main(int argc, char **argv) {
   state.ui->setAudioRecorder(&state.audio.recorder);
 
 #ifdef __EMSCRIPTEN__
+  state.ui->setUIStateListener(&state.uiState);
   emscripten_set_main_loop_arg(mainLoopTick, &state, 0, 1);
 #else
   while (state.running) {

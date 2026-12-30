@@ -8,6 +8,7 @@
 #include "../dsp/miniacid_engine.h"
 #include "../miniacid_config.h"
 #include "display.h"
+#include "ui_page_state.h"
 
 enum KeyScanCode {
   MINIACID_NO_SCANCODE = 0,
@@ -364,14 +365,17 @@ class IPage : public Container {
 
 class MultiPage : public IPage {
  public:
-  void addPage(std::shared_ptr<IPage> page) {
-    pages_.push_back(page);
+  void addPage(UISubPageId id, std::shared_ptr<IPage> page) {
+    pages_.push_back({id, page});
     if (active_index_ < 0) {
       active_index_ = 0;
     }
   }
 
   int pageCount() const { return static_cast<int>(pages_.size()); }
+  UISubPageId activeSubPageId() const {
+    return active_index_ < 0 ? UISubPageId::None : pages_[active_index_].id;
+  }
   int activePageIndex() const { return active_index_; }
   MultiPage* asMultiPage() override { return this; }
 
@@ -427,11 +431,15 @@ class MultiPage : public IPage {
         active_index_ >= static_cast<int>(pages_.size())) {
       return nullptr;
     }
-    return pages_[active_index_].get();
+    return pages_[active_index_].page.get();
   }
 
  private:
-  std::vector<std::shared_ptr<IPage>> pages_;
+  struct SubPage {
+    UISubPageId id;
+    std::shared_ptr<IPage> page;
+  };
+  std::vector<SubPage> pages_;
   int active_index_ = -1;
 };
 

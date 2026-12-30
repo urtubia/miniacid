@@ -124,3 +124,41 @@ $env:WINDOWS_CERT_SHA1 = "<thumbprint>"
 ```
 
 Output: `dist/windows/MiniAcid-Windows-<version>-Setup.exe`
+
+## Observing the active page
+
+`MiniAcidDisplay` implements [IUIStateProvider](src/ui/ui_page_state.h). Use
+`currentPageState()` on the UI thread or attach one non-owning listener with
+`setUIStateListener(&listener)`. Attachment delivers the current snapshot.
+Subsequent callbacks report changes only. Copy the snapshot if you need it
+later and detach with `setUIStateListener(nullptr)` before destroying the listener.
+
+The WASM build exposes `window.MiniAcid` when the display is ready. A client
+can connect either before or after the player starts.
+
+```js
+function connect(api) {
+  function render(state) {
+    console.log(state.page, state.subPage, state.voiceIndex);
+  }
+  render(api.getPageState());
+  api.addEventListener("pagechange", event => render(event.detail));
+}
+
+if (window.MiniAcid) connect(window.MiniAcid);
+else window.addEventListener("miniacidready", event => connect(event.detail), { once: true });
+```
+
+Each snapshot is frozen. The getter returns the new snapshot before handlers run.
+Page names are independent of the order in the navigation bar.
+
+| page | subPage | voiceIndex |
+| --- | --- | --- |
+| `synth-params` | `none` | 0 (A) or 1 (B) |
+| `synth-pattern` | `notes`, `automation` | 0 (A) or 1 (B) |
+| `drum-sequencer` | `drum-pattern`, `drum-settings`, `drum-automation` | -1 |
+| `song`, `project`, `waveform`, `help` | `none` | -1 |
+
+The booleans `splashVisible` and `helpVisible` describe overlays. Opening
+contextual help preserves the underlying page. The standalone `help` page
+has its own page identifier.

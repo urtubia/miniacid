@@ -37,9 +37,9 @@ all: $(TARGET)
 $(TARGET): $(SOURCES)
 	$(CXX) $(CXXFLAGS) $(SDL_CFLAGS) $(SDL_GFX_CFLAGS) $^ $(SDL_LIBS) $(SDL_GFX_LIBS) -o $@
 
-wasm: $(SOURCES)
+wasm: $(SOURCES) wasm_ui_state.cpp
 	mkdir -p $(ROOT)/web
-	$(DOCKER) run --rm -v $(ROOT):/src -w /src/platform_sdl $(EMCC_IMAGE) emcc $(SOURCES) $(WASM_FLAGS) -o /src/web/miniacid.html
+	$(DOCKER) run --rm -v $(ROOT):/src -w /src/platform_sdl $(EMCC_IMAGE) emcc $^ $(WASM_FLAGS) -o /src/web/miniacid.html
 
 bundle: $(TARGET)
 	@echo "Creating app bundle..."
@@ -74,3 +74,9 @@ clean:
 	rm -rf $(APP_BUNDLE)
 
 .PHONY: all clean wasm bundle
+
+.PHONY: test-ui-state
+test-ui-state:
+	@dir=$$(mktemp -d) || exit 1; trap 'rm -f "$$dir/test"; rmdir "$$dir"' EXIT; \
+	$(CXX) $(CXXFLAGS) $(filter-out sdl_main.cpp sdl_display.cpp,$(SOURCES)) \
+	  ../tests/ui_page_state_test.cpp -o "$$dir/test" && (cd "$$dir" && ./test)

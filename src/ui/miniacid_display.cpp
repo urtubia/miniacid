@@ -110,15 +110,15 @@ MiniAcidDisplay::MiniAcidDisplay(IGfx& gfx, MiniAcid& mini_acid)
   splash_start_ms_ = nowMillis();
   gfx_.setFont(GfxFont::kFont5x7);
 
-  pages_.push_back(std::make_unique<Synth303ParamsPage>(gfx_, mini_acid_, audio_guard_, 0));
-  pages_.push_back(std::make_unique<PatternEditPage>(gfx_, mini_acid_, audio_guard_, 0));
-  pages_.push_back(std::make_unique<Synth303ParamsPage>(gfx_, mini_acid_, audio_guard_, 1));
-  pages_.push_back(std::make_unique<PatternEditPage>(gfx_, mini_acid_, audio_guard_, 1));
-  pages_.push_back(std::make_unique<DrumSequencerPage>(gfx_, mini_acid_, audio_guard_));
-  pages_.push_back(std::make_unique<SongPage>(gfx_, mini_acid_, audio_guard_));
-  pages_.push_back(std::make_unique<ProjectPage>(gfx_, mini_acid_, audio_guard_));
-  pages_.push_back(std::make_unique<WaveformPage>(gfx_, mini_acid_, audio_guard_));
-  pages_.push_back(std::make_unique<HelpPage>());
+  pages_.push_back({UIPageId::SynthParams, 0, std::make_unique<Synth303ParamsPage>(gfx_, mini_acid_, audio_guard_, 0)});
+  pages_.push_back({UIPageId::SynthPattern, 0, std::make_unique<PatternEditPage>(gfx_, mini_acid_, audio_guard_, 0)});
+  pages_.push_back({UIPageId::SynthParams, 1, std::make_unique<Synth303ParamsPage>(gfx_, mini_acid_, audio_guard_, 1)});
+  pages_.push_back({UIPageId::SynthPattern, 1, std::make_unique<PatternEditPage>(gfx_, mini_acid_, audio_guard_, 1)});
+  pages_.push_back({UIPageId::DrumSequencer, -1, std::make_unique<DrumSequencerPage>(gfx_, mini_acid_, audio_guard_)});
+  pages_.push_back({UIPageId::Song, -1, std::make_unique<SongPage>(gfx_, mini_acid_, audio_guard_)});
+  pages_.push_back({UIPageId::Project, -1, std::make_unique<ProjectPage>(gfx_, mini_acid_, audio_guard_)});
+  pages_.push_back({UIPageId::Waveform, -1, std::make_unique<WaveformPage>(gfx_, mini_acid_, audio_guard_)});
+  pages_.push_back({UIPageId::Help, -1, std::make_unique<HelpPage>()});
 
   multipage_indicator_ = std::make_unique<MultiPageTitleIndicator>(
       [this]() { dispatchMultiPageEvent(MINIACID_APP_EVENT_MULTIPAGE_UP); },
@@ -137,6 +137,30 @@ MiniAcidDisplay::MiniAcidDisplay(IGfx& gfx, MiniAcid& mini_acid)
 }
 
 MiniAcidDisplay::~MiniAcidDisplay() = default;
+
+UIPageState MiniAcidDisplay::currentPageState() const {
+  const auto& entry = pages_[page_index_];
+  const auto* multi = entry.page->asMultiPage();
+  return {entry.id, multi ? multi->activeSubPageId() : UISubPageId::None,
+          entry.voiceIndex, help_dialog_visible_, splash_active_};
+}
+
+void MiniAcidDisplay::setUIStateListener(IUIStateListener* listener) {
+  if (listener == state_listener_) return;
+  state_listener_ = listener;
+  if (listener) {
+    last_state_ = currentPageState();
+    listener->onPageStateChanged(last_state_);
+  }
+}
+
+void MiniAcidDisplay::publishPageState() {
+  if (!state_listener_) return;
+  const auto state = currentPageState();
+  if (state == last_state_) return;
+  last_state_ = state;
+  state_listener_->onPageStateChanged(state);
+}
 
 void MiniAcidDisplay::setAudioGuard(AudioGuard guard) {
   audio_guard_ = std::move(guard);
@@ -165,6 +189,7 @@ void MiniAcidDisplay::notifySplashDismissed() {
 void MiniAcidDisplay::dismissSplash() {
   if (!splash_active_) return;
   splash_active_ = false;
+  publishPageState();
   notifySplashDismissed();
 }
 
@@ -172,12 +197,14 @@ void MiniAcidDisplay::nextPage() {
   page_index_ = (page_index_ + 1) % static_cast<int>(pages_.size());
   help_dialog_visible_ = false;
   help_dialog_.reset();
+  publishPageState();
 }
 
 void MiniAcidDisplay::previousPage() {
   page_index_ = (page_index_ - 1 + static_cast<int>(pages_.size())) % static_cast<int>(pages_.size());
   help_dialog_visible_ = false;
   help_dialog_.reset();
+  publishPageState();
 }
 
 void MiniAcidDisplay::update() {
@@ -191,8 +218,7 @@ void MiniAcidDisplay::update() {
   if (splash_active_) {
     unsigned long now = nowMillis();
     if (now - splash_start_ms_ >= splash_duration_ms_) {
-      splash_active_ = false;
-      notifySplashDismissed();
+      dismissSplash();
     }
   }
   if (splash_active_) {
@@ -214,7 +240,7 @@ void MiniAcidDisplay::update() {
   int content_h = 110;
   if (content_h < 0) content_h = 0;
 
-  if (pages_[page_index_]) {
+  if (pages_[page_index_].page) {
     int kTitleHeight = 11;
     auto title_h = kTitleHeight;
     auto headerRect = Rect(content_x, content_y, content_w, kTitleHeight);
@@ -237,7 +263,7 @@ void MiniAcidDisplay::update() {
     }
 
 
-    MultiPage* multiPage = pages_[page_index_]->asMultiPage();
+    MultiPage* multiPage = pages_[page_index_].page->asMultiPage();
     if (multiPage && multiPage->pageCount() > 1) {
       auto multiPageSwitcherComponentRect = headerRect.removeFromRight(15);
       multipage_indicator_->setVisible(true);
@@ -247,7 +273,7 @@ void MiniAcidDisplay::update() {
     }
 
 
-    auto title = pages_[page_index_]->getTitle();
+    auto title = pages_[page_index_].page->getTitle();
     title_label_->setText(title);
     title_label_->setBoundaries(headerRect);
     gfx_.fillRect(headerRect.x, headerRect.y, headerRect.w, headerRect.h, COLOR_WHITE);
@@ -263,8 +289,8 @@ void MiniAcidDisplay::update() {
     }
 
     // we don't need to do this each time, but for simplicity we do it here
-    pages_[page_index_]->setBoundaries(Rect(content_x, content_y + title_h, content_w, content_h - title_h));
-    pages_[page_index_]->draw(gfx_);
+    pages_[page_index_].page->setBoundaries(Rect(content_x, content_y + title_h, content_w, content_h - title_h));
+    pages_[page_index_].page->draw(gfx_);
     if (help_dialog_visible_ && help_dialog_) {
       help_dialog_->setBoundaries(Rect(content_x, content_y + title_h, content_w, content_h - title_h));
       help_dialog_->draw(gfx_);
@@ -368,11 +394,11 @@ void MiniAcidDisplay::drawMutesSection(int x, int y, int w, int h) {
 }
 
 bool MiniAcidDisplay::dispatchMultiPageEvent(ApplicationEventType type) {
-  if (page_index_ >= 0 && page_index_ < static_cast<int>(pages_.size()) && pages_[page_index_]) {
+  if (page_index_ >= 0 && page_index_ < static_cast<int>(pages_.size()) && pages_[page_index_].page) {
     UIEvent event;
     event.event_type = MINIACID_APPLICATION_EVENT;
     event.app_event_type = type;
-    return pages_[page_index_]->handleEvent(event);
+    return pages_[page_index_].page->handleEvent(event);
   }
   return false;
 }
@@ -600,6 +626,13 @@ bool MiniAcidDisplay::_handleGlobalKeyEvent(UIEvent& event) {
 }
 
 bool MiniAcidDisplay::handleEvent(UIEvent event) {
+  const bool handled = processEvent(event);
+  // Nested navigation and dialog callbacks can change state during dispatch.
+  publishPageState();
+  return handled;
+}
+
+bool MiniAcidDisplay::processEvent(UIEvent event) {
   translateToApplicationEvent(event);
 
   auto withAudioGuard = [this](const std::function<void()>& fn) {
@@ -694,8 +727,8 @@ bool MiniAcidDisplay::handleEvent(UIEvent event) {
   }
 
   if (event.event_type == MINIACID_KEY_DOWN && event.scancode == MINIACID_ESCAPE) {
-    if (page_index_ >= 0 && page_index_ < static_cast<int>(pages_.size()) && pages_[page_index_]) {
-      auto dialog = pages_[page_index_]->getHelpDialog();
+    if (page_index_ >= 0 && page_index_ < static_cast<int>(pages_.size()) && pages_[page_index_].page) {
+      auto dialog = pages_[page_index_].page->getHelpDialog();
       if (dialog) {
         help_dialog_ = std::move(dialog);
         help_dialog_visible_ = true;
@@ -714,9 +747,9 @@ bool MiniAcidDisplay::handleEvent(UIEvent event) {
   }
 
   // dispatch event to current page
-  if (page_index_ >= 0 && page_index_ < static_cast<int>(pages_.size()) && pages_[page_index_])
+  if (page_index_ >= 0 && page_index_ < static_cast<int>(pages_.size()) && pages_[page_index_].page)
   {
-    bool handled = pages_[page_index_]->handleEvent(event);
+    bool handled = pages_[page_index_].page->handleEvent(event);
     if (handled)
       update();
     if (handled)

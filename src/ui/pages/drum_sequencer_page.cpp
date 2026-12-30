@@ -1090,9 +1090,9 @@ void DrumSettingsPage::withAudioGuard(const std::function<void()>& fn) {
 
 DrumSequencerPage::DrumSequencerPage(IGfx& gfx, MiniAcid& mini_acid, AudioGuard& audio_guard) {
   (void)gfx;
-  addPage(std::make_shared<DrumSequencerMainPage>(mini_acid, audio_guard));
-  addPage(std::make_shared<DrumSettingsPage>(mini_acid, audio_guard));
-  addPage(std::make_shared<DrumPatternAutomationPage>(gfx, mini_acid, audio_guard));
+  addPage(UISubPageId::DrumPattern, std::make_shared<DrumSequencerMainPage>(mini_acid, audio_guard));
+  addPage(UISubPageId::DrumSettings, std::make_shared<DrumSettingsPage>(mini_acid, audio_guard));
+  addPage(UISubPageId::DrumAutomation, std::make_shared<DrumPatternAutomationPage>(gfx, mini_acid, audio_guard));
 }
 
 const std::string & DrumSequencerPage::getTitle() const {
