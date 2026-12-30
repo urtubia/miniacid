@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <stddef.h>
 #include <stdint.h>
 #include <string>
@@ -68,6 +69,16 @@ enum class MiniAcidParamId : uint8_t {
   DrumReverbDecay = 8,
   Count
 };
+// Bits follow the mute strip from left to right (keys 1 through 0).
+struct LivePerformance {
+  uint16_t fills;
+  uint16_t solos;
+
+  bool audible(int slot, bool muted) const {
+    return solos ? (solos & (1u << slot)) != 0 : !muted;
+  }
+};
+
 class MiniAcid {
 public:
   static constexpr int kMin303Note = 24; // C1
@@ -90,6 +101,16 @@ public:
   int current303PatternIndex(int voiceIndex = 0) const;
   int currentDrumBankIndex() const;
   int current303BankIndex(int voiceIndex = 0) const;
+  void setPerformanceKeys(uint16_t digits, bool shift, bool alt) {
+    LivePerformance live{};
+    if (alt) live.solos = digits;
+    else if (shift) live.fills = digits & 0x3fc;
+    performance_.store(live, std::memory_order_relaxed);
+  }
+  LivePerformance performance() const {
+    return performance_.load(std::memory_order_relaxed);
+  }
+
   bool is303Muted(int voiceIndex = 0) const;
   bool isKickMuted() const;
   bool isSnareMuted() const;
@@ -215,7 +236,8 @@ private:
   };
 
   void updateSamplesPerStep();
-  void advanceStep();
+  std::atomic<LivePerformance> performance_{LivePerformance{}};
+  void advanceStep(const LivePerformance& live, const bool* audible);
   float noteToFreq(int note);
   int clamp303Voice(int voiceIndex) const;
   int clamp303Step(int stepIndex) const;

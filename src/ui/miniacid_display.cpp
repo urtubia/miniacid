@@ -376,7 +376,7 @@ void MiniAcidDisplay::initMuteButtons(int x, int y, int w, int h) {
   };
   
   for (const auto& config : configs) {
-    auto button = std::make_shared<MuteButton>(config.label, config.is_muted, config.toggle);
+    auto button = std::make_shared<MuteButton>(mini_acid_, config.index, config.label, config.is_muted, config.toggle);
     button->setBoundaries(Rect(x + rect_w * config.index, y, rect_w, h));
     mute_buttons_container_.addChild(button);
   }

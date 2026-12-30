@@ -117,6 +117,10 @@ inline void drawHelpPage303(IGfx& gfx, int x, int y, int w, int h) {
   drawHelpItem(gfx, layout.right_x, right_y, "2", "303B", IGfxColor::Orange());
   right_y += lh;
   drawHelpItem(gfx, layout.right_x, right_y, "3-0", "Drum Parts", IGfxColor::Orange());
+  right_y += lh;
+  drawHelpItem(gfx, layout.right_x, right_y, "SHIFT+3-0", "fill", IGfxColor::Yellow());
+  right_y += lh;
+  drawHelpItem(gfx, layout.right_x, right_y, "ALT+1-0", "solo", IGfxColor::Cyan());
 }
 
 inline void drawHelpPage303PatternEdit(IGfx& gfx, int x, int y, int w, int h) {

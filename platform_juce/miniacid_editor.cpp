@@ -80,6 +80,7 @@ MiniAcidAudioProcessorEditor::MiniAcidAudioProcessorEditor(MiniAcidAudioProcesso
 MiniAcidAudioProcessorEditor::~MiniAcidAudioProcessorEditor() {
   isTearingDown_.store(true, std::memory_order_relaxed);
   stopTimer();
+  processor_.synth().setPerformanceKeys(0, false, false);
   ui_.reset();
 }
 
@@ -94,6 +95,13 @@ bool MiniAcidAudioProcessorEditor::keyPressed(const juce::KeyPress& key) {
   if (handlePresetFileShortcuts(key)) return true;
 
   UIEvent event = makeKeyEvent(key);
+  const int code = key.getKeyCode();
+  if (code >= '0' && code <= '9') {
+    const auto bit = 1u << (code == '0' ? 9 : code - '1');
+    if (heldDigits_ & bit) return true;
+    heldDigits_ |= bit;
+    if (event.alt || event.shift) return true;
+  }
 #if JUCE_DEBUG
   DBG("[MiniAcidKeys] keyPressed raw keyCode="
       + juce::String(key.getKeyCode())
@@ -261,6 +269,15 @@ void MiniAcidAudioProcessorEditor::mouseWheelMove(const juce::MouseEvent& event,
 
 void MiniAcidAudioProcessorEditor::timerCallback() {
   if (isTeardownActive() || !ui_) return;
+  const auto mods = juce::ComponentPeer::getCurrentModifiersRealtime();
+  uint16_t digits = 0;
+  if (hasKeyboardFocus(true)) {
+    for (int i = 0; i < 10; ++i) {
+      if (juce::KeyPress::isKeyCurrentlyDown("1234567890"[i])) digits |= 1u << i;
+    }
+  }
+  heldDigits_ &= digits;
+  processor_.synth().setPerformanceKeys(digits, mods.isShiftDown(), mods.isAltDown());
   ui_->update();
   repaint();
 }

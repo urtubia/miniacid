@@ -137,6 +137,8 @@ static void handleEvents(AppState& s) {
       miniacidEvent.ctrl = (e.key.keysym.mod & KMOD_CTRL) != 0;
       miniacidEvent.shift = (e.key.keysym.mod & KMOD_SHIFT) != 0;
       miniacidEvent.meta = (e.key.keysym.mod & KMOD_GUI) != 0;
+      if (sc >= SDL_SCANCODE_1 && sc <= SDL_SCANCODE_0 &&
+          (miniacidEvent.shift || miniacidEvent.alt || e.key.repeat)) continue;
       switch(sc) {
         case SDL_SCANCODE_DOWN:
           miniacidEvent.scancode = MINIACID_DOWN;
@@ -170,6 +172,14 @@ static void handleEvents(AppState& s) {
       if (s.ui) s.ui->handleEvent(miniacidEvent);
     }
   }
+
+  const auto* keys = SDL_GetKeyboardState(nullptr);
+  uint16_t digits = 0;
+  for (int i = 0; i < 10; ++i) {
+    if (keys[SDL_SCANCODE_1 + i]) digits |= 1u << i;
+  }
+  const auto mods = SDL_GetModState();
+  s.audio.synth.setPerformanceKeys(digits, mods & KMOD_SHIFT, mods & KMOD_ALT);
 }
 
 static void updateUI(AppState& s) {

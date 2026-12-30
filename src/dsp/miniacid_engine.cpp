@@ -1333,7 +1333,7 @@ float MiniAcid::noteToFreq(int note) {
   return 440.0f * powf(2.0f, (note - 69) / 12.0f);
 }
 
-void MiniAcid::advanceStep() {
+void MiniAcid::advanceStep(const LivePerformance& live, const bool* audible) {
   int prevStep = currentStepIndex;
   currentStepIndex = (currentStepIndex + 1) % SEQ_STEPS;
 
@@ -1383,53 +1383,39 @@ void MiniAcid::advanceStep() {
   bool accent2 = stepB.accent;
   bool slide2 = stepB.slide;
 
-  if (!mute303 && songPatternA >= 0 && note >= 0)
+  if (audible[0] && songPatternA >= 0 && note >= 0)
     voice303.startNote(noteToFreq(note), accent, slide);
   else
     voice303.release();
 
-  if (!mute303_2 && songPatternB >= 0 && note2 >= 0)
+  if (audible[1] && songPatternB >= 0 && note2 >= 0)
     voice3032.startNote(noteToFreq(note2), accent2, slide2);
   else
     voice3032.release();
 
-  // Drums
-  const DrumPattern& kick = activeDrumPattern(kDrumKickVoice);
-  const DrumPattern& snare = activeDrumPattern(kDrumSnareVoice);
-  const DrumPattern& hat = activeDrumPattern(kDrumHatVoice);
-  const DrumPattern& openHat = activeDrumPattern(kDrumOpenHatVoice);
-  const DrumPattern& midTom = activeDrumPattern(kDrumMidTomVoice);
-  const DrumPattern& highTom = activeDrumPattern(kDrumHighTomVoice);
-  const DrumPattern& rim = activeDrumPattern(kDrumRimVoice);
-  const DrumPattern& clap = activeDrumPattern(kDrumClapVoice);
-
-  bool drumsActive = songPatternDrums >= 0;
-  const DrumPatternSet& patternSet = activeDrumPatternSet();
-  bool stepAccent = patternSet.accents[currentStepIndex];
-
-  if (kick.steps[currentStepIndex].hit && !muteKick && drumsActive)
-    drums->triggerKick(stepAccent);
-  if (snare.steps[currentStepIndex].hit && !muteSnare && drumsActive)
-    drums->triggerSnare(stepAccent);
-  if (hat.steps[currentStepIndex].hit && !muteHat && drumsActive)
-    drums->triggerHat(stepAccent);
-  if (openHat.steps[currentStepIndex].hit && !muteOpenHat && drumsActive)
-    drums->triggerOpenHat(stepAccent);
-  if (midTom.steps[currentStepIndex].hit && !muteMidTom && drumsActive)
-    drums->triggerMidTom(stepAccent);
-  if (highTom.steps[currentStepIndex].hit && !muteHighTom && drumsActive)
-    drums->triggerHighTom(stepAccent);
-  if (rim.steps[currentStepIndex].hit && !muteRim && drumsActive)
-    drums->triggerRim(stepAccent);
-  if (clap.steps[currentStepIndex].hit && !muteClap && drumsActive)
-    //drums->triggerCymbal(stepAccent);
-    drums->triggerClap(stepAccent);
+  if (songPatternDrums >= 0) {
+    const bool accent = activeDrumPatternSet().accents[currentStepIndex];
+    for (int voice = 0; voice < NUM_DRUM_VOICES; ++voice) {
+      const int slot = NUM_303_VOICES + voice;
+      const bool fill = live.fills & (1u << slot);
+      if (audible[slot] && (fill || activeDrumPattern(voice).steps[currentStepIndex].hit))
+        triggerDrumVoice(voice, accent);
+    }
+  }
 }
 
 void MiniAcid::generateAudioBuffer(int16_t *buffer, size_t numSamples) {
   if (!buffer || numSamples == 0) {
     return;
   }
+
+  // Snapshot once per buffer so triggers and mixing use the same mute state.
+  const auto live = performance();
+  const bool muted[] = {mute303, mute303_2, muteKick, muteSnare, muteHat,
+                        muteOpenHat, muteMidTom, muteHighTom, muteRim, muteClap};
+  bool audible[NUM_303_VOICES + NUM_DRUM_VOICES];
+  for (int slot = 0; slot < NUM_303_VOICES + NUM_DRUM_VOICES; ++slot)
+    audible[slot] = live.audible(slot, muted[slot]);
 
   updateSamplesPerStep();
   delay303.setBpm(bpmValue);
@@ -1439,7 +1425,7 @@ void MiniAcid::generateAudioBuffer(int16_t *buffer, size_t numSamples) {
     if (playing) {
       if (samplesIntoStep >= (unsigned long)samplesPerStep) {
         samplesIntoStep = 0;
-        advanceStep();
+        advanceStep(live, audible);
       }
       samplesIntoStep++;
 
@@ -1462,7 +1448,7 @@ void MiniAcid::generateAudioBuffer(int16_t *buffer, size_t numSamples) {
     float drumSample = 0.0f;
     if (playing) {
       float sample303 = 0.0f;
-      if (!mute303) {
+      if (audible[0]) {
         float v = voice303.process() * 0.5f;
         v = distortion303.process(v);
         sample303 += delay303.process(v);
@@ -1470,29 +1456,28 @@ void MiniAcid::generateAudioBuffer(int16_t *buffer, size_t numSamples) {
         // keep delay line ticking even while muted to let tails decay
         delay303.process(0.0f);
       }
-      if (!mute303_2) {
+      if (audible[1]) {
         float v = voice3032.process() * 0.5f;
         v = distortion3032.process(v);
         sample303 += delay3032.process(v);
       } else {
         delay3032.process(0.0f);
       }
-      if (!muteKick)
+      if (audible[2])
         drumSample += drums->processKick();
-      if (!muteSnare)
+      if (audible[3])
         drumSample += drums->processSnare();
-      if (!muteHat)
+      if (audible[4])
         drumSample += drums->processHat();
-      if (!muteOpenHat)
+      if (audible[5])
         drumSample += drums->processOpenHat();
-      if (!muteMidTom)
+      if (audible[6])
         drumSample += drums->processMidTom();
-      if (!muteHighTom)
+      if (audible[7])
         drumSample += drums->processHighTom();
-      if (!muteRim)
+      if (audible[8])
         drumSample += drums->processRim();
-      if (!muteClap)
-        // sample += drums->processCymbal();
+      if (audible[9])
         drumSample += drums->processClap();
 #if !MINIACID_PERF_TEST_DISABLE_DRUM_FX
       drumSample = drumTransientShaper.process(drumSample);

@@ -27,6 +27,7 @@ public:
   void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 
 private:
+  uint16_t heldDigits_ = 0;
   void timerCallback() override;
 
   bool handlePresetFileShortcuts(const juce::KeyPress& key);

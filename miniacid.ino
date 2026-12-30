@@ -128,7 +128,7 @@ void loop() {
 
   static constexpr unsigned long KEY_REPEAT_DELAY_MS = 350;
   static constexpr unsigned long KEY_REPEAT_INTERVAL_MS = 80;
-  static Keyboard_Class::KeysState lastKeysState{};
+  static uint16_t previousDigits = 0;
   static bool hasLastKeys = false;
   static unsigned long nextRepeatAt = 0;
 
@@ -152,6 +152,16 @@ void loop() {
     evt.key = static_cast<char>('a' + (hid - HID_KEY_A));
     return true;
   };
+
+  // Read the physical number row even when Shift changes its printed characters.
+  const auto& keys = M5Cardputer.Keyboard.keysState();
+  uint16_t digits = 0;
+  for (auto hid : keys.hid_keys) {
+    if (hid >= 0x1e && hid <= 0x27) digits |= 1u << (hid - 0x1e);
+  }
+  g_miniAcid.setPerformanceKeys(digits, keys.shift, keys.alt);
+  const uint16_t pressedDigits = digits & ~previousDigits;
+  previousDigits = digits;
 
   auto processKeys = [&](const Keyboard_Class::KeysState& ks) {
     for (auto hid : ks.hid_keys) {
@@ -201,6 +211,11 @@ void loop() {
       evt.alt = ks.alt;
       evt.ctrl = ks.ctrl;
       evt.shift = ks.shift;
+      // Repeats and releasing a modifier first must never toggle a mute.
+      if (inputChar >= '0' && inputChar <= '9') {
+        int slot = inputChar == '0' ? 9 : inputChar - '1';
+        if (!(pressedDigits & (1u << slot))) continue;
+      }
       evt.key = inputChar;
       if (evt.key == '`' || evt.key == '~') { // escape
         evt.scancode = MINIACID_ESCAPE;
@@ -211,18 +226,16 @@ void loop() {
 
   bool keyChanged = M5Cardputer.Keyboard.isChange();
   bool keyPressed = M5Cardputer.Keyboard.isPressed();
-  if (keyChanged && keyPressed) {
+  if ((keyChanged || pressedDigits) && keyPressed) {
     if (g_miniDisplay) g_miniDisplay->dismissSplash();
-    Keyboard_Class::KeysState ks = M5Cardputer.Keyboard.keysState();
-    processKeys(ks);
-    lastKeysState = ks;
+    processKeys(keys);
     hasLastKeys = true;
     nextRepeatAt = millis() + KEY_REPEAT_DELAY_MS;
   } else if (!keyPressed) {
     hasLastKeys = false;
   } else if (hasLastKeys && millis() >= nextRepeatAt) {
     if (g_miniDisplay) g_miniDisplay->dismissSplash();
-    processKeys(lastKeysState);
+    processKeys(keys);
     nextRepeatAt = millis() + KEY_REPEAT_INTERVAL_MS;
   }
 

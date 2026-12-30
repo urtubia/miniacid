@@ -591,6 +591,13 @@ On Mac, use **Option** in place of **Alt**.
 
 ### Mute Controls
 
+Tap a number to toggle its mute. For live performance, hold the modifier first, then hold one or more numbers.
+
+- **Shift + 3–0** plays the selected drums on every sixteenth note during playback. The yellow outline marks a fill. Fills follow the programmed accents and respect drum mutes.
+- **Alt + 1–0** solos the selected parts, including muted ones. The cyan outline marks each solo. Alt takes priority if you hold both modifiers.
+
+Release the numbers or the modifier to return to the programmed beat and previous mix. Neither gesture edits the pattern or saved mutes.
+
 | Key | Voice |
 |-----|-------|
 | **1** | 303A synthesizer |
