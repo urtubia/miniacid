@@ -24,6 +24,7 @@ AutomationLaneEditor::AutomationLaneEditor(AudioGuard& audio_guard,
 
 void AutomationLaneEditor::setParamId(int id) {
   param_id_ = id;
+  clampCursor();
 }
 
 void AutomationLaneEditor::withAudioGuard(const std::function<void()>& fn) {
