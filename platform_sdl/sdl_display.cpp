@@ -25,22 +25,20 @@ SDLDisplay::SDLDisplay(int w, int h, const char* title)
     : w_(w), h_(h), title_(title) {}
 
 SDLDisplay::~SDLDisplay() {
-  if (render_target_) {
-    if (renderer_) {
-      SDL_SetRenderTarget(renderer_, nullptr);
-    }
-    SDL_DestroyTexture(render_target_);
-    render_target_ = nullptr;
-  }
-  if (renderer_) {
-    SDL_DestroyRenderer(renderer_);
-    renderer_ = nullptr;
-  }
+  // SDL_DestroyRenderer also frees its textures.
+  if (renderer_) SDL_DestroyRenderer(renderer_);
   if (window_) {
     SDL_DestroyWindow(window_);
     window_ = nullptr;
   }
   if (owns_sdl_) SDL_Quit();
+}
+
+void SDLDisplay::renderFailed(const char* operation) {
+  std::cerr << operation << " failed: " << SDL_GetError() << std::endl;
+  SDL_DestroyRenderer(renderer_);
+  renderer_ = nullptr;
+  render_target_ = nullptr;
 }
 
 void SDLDisplay::begin() {
@@ -65,20 +63,20 @@ void SDLDisplay::begin() {
     return;
   }
 
-    // Force nearest neighbor scaling (no blur)
   SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
 
-  // Create render target for low-res rendering
-  render_target_ = SDL_CreateTexture(
-      renderer_,
-      SDL_PIXELFORMAT_RGBA8888,
-      SDL_TEXTUREACCESS_TARGET,
-      w_, h_
-  );
-
-  // Set renderer to draw into the small texture
-  SDL_SetRenderTarget(renderer_, render_target_);
-
+  // SDL 2.32.0's GLES2 backend advertises RGBA8888 on little-endian
+  // targets but rejects it at creation. BGRA32 works on both SDL ports.
+  render_target_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_BGRA32,
+                                     SDL_TEXTUREACCESS_TARGET, w_, h_);
+  if (!render_target_) {
+    renderFailed("SDL_CreateTexture");
+    return;
+  }
+  if (SDL_SetRenderTarget(renderer_, render_target_) != 0) {
+    renderFailed("SDL_SetRenderTarget (initial texture)");
+    return;
+  }
 
   clear(IGfxColor::Black());
 }
@@ -242,19 +240,21 @@ void SDLDisplay::startWrite() {
 void SDLDisplay::endWrite() {
   if (!renderer_) return;
 
-  // Go back to window
-  SDL_SetRenderTarget(renderer_, nullptr);
+  if (SDL_SetRenderTarget(renderer_, nullptr) != 0) {
+    renderFailed("SDL_SetRenderTarget (window)");
+    return;
+  }
 
-  // Destination rectangle (scaled to window)
   SDL_Rect dst{0, 0, w_ * window_scale_, h_ * window_scale_};
-
-  // Copy small render texture to window
-  SDL_RenderCopy(renderer_, render_target_, nullptr, &dst);
-
+  if (SDL_RenderCopy(renderer_, render_target_, nullptr, &dst) != 0) {
+    renderFailed("SDL_RenderCopy");
+    return;
+  }
   SDL_RenderPresent(renderer_);
 
-  // Switch back to render target for next frame's drawing
-  SDL_SetRenderTarget(renderer_, render_target_);
+  if (SDL_SetRenderTarget(renderer_, render_target_) != 0) {
+    renderFailed("SDL_SetRenderTarget (next frame)");
+  }
 }
 
 void SDLDisplay::flush() {

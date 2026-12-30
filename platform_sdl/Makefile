@@ -25,7 +25,7 @@ SOURCES := ../src/dsp/filter.cpp ../src/dsp/mini_tb303.cpp ../src/dsp/mini_drumv
 
 ROOT := $(abspath ..)
 DOCKER ?= docker
-EMCC_IMAGE ?= emscripten/emsdk
+EMCC_IMAGE ?= emscripten/emsdk:4.0.12@sha256:744fb6a68941970951bacf9d6632041a0398260492232691ef22bbf54b0585c6
 WASM_FLAGS := -I.. -std=c++17 -sUSE_SDL=2 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=262144 -sASSERTIONS=1 -sUSE_SDL_GFX=2 -sEXPORTED_RUNTIME_METHODS='[UTF8ToString,stringToUTF8,lengthBytesUTF8,HEAPU8]'
 
 APP_BUNDLE := miniacid.app
@@ -39,7 +39,7 @@ $(TARGET): $(SOURCES)
 
 wasm: $(SOURCES) wasm_ui_state.cpp
 	mkdir -p $(ROOT)/web
-	$(DOCKER) run --rm -v $(ROOT):/src -w /src/platform_sdl $(EMCC_IMAGE) emcc $^ $(WASM_FLAGS) -o /src/web/miniacid.html
+	$(DOCKER) run --rm --platform linux/amd64 -v $(ROOT):/src -w /src/platform_sdl $(EMCC_IMAGE) emcc $^ $(WASM_FLAGS) -o /src/web/miniacid.html
 
 bundle: $(TARGET)
 	@echo "Creating app bundle..."

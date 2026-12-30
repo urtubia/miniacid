@@ -15,6 +15,7 @@ public:
   ~SDLDisplay() override;
 
   void begin() override;
+  bool isReady() const { return render_target_ != nullptr; }
   void clear(IGfxColor color) override;
   void drawPixel(int x, int y, IGfxColor color) override;
   void drawText(int x, int y, const char* text) override;
@@ -68,6 +69,7 @@ private:
   int window_scale_ = 2;
   SDL_Texture* render_target_ = nullptr;
 
+  void renderFailed(const char* operation);
   static void setDrawColor(SDL_Renderer* renderer, IGfxColor color);
   static void setDrawColor565(SDL_Renderer* renderer, uint16_t rgb565);
   void drawGlyph5x7(int x, int y, unsigned char glyph_idx);

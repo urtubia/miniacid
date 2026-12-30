@@ -188,7 +188,7 @@ static void cleanup(AppState& s) {
     SDL_UnlockAudioDevice(s.audio.device);
     printf("WAV Recording stopped: %s\n", s.audio.recorder.filename().c_str());
   }
-  SDL_CloseAudioDevice(s.audio.device);
+  if (s.audio.device) SDL_CloseAudioDevice(s.audio.device);
   delete s.ui;
   s.ui = nullptr;
   delete s.sdl;
@@ -204,6 +204,7 @@ static void mainLoopTick(void* userdata) {
   AppState* s = static_cast<AppState*>(userdata);
   handleEvents(*s);
   updateUI(*s);
+  if (s->sdl && !s->sdl->isReady()) s->running = false;
   if (!s->running) {
 #ifdef __EMSCRIPTEN__
     emscripten_cancel_main_loop();
@@ -241,6 +242,10 @@ int main(int argc, char **argv) {
   }
 
   state.gfx->begin();
+  if (state.sdl && !state.sdl->isReady()) {
+    cleanup(state);
+    return 1;
+  }
   state.audio.synth.init();
 
   SDL_AudioSpec desired{};
