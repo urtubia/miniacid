@@ -522,8 +522,7 @@ MiniAcid can record your sessions to WAV audio files. Recording captures the mas
 
 ### Starting Recording
 
-**Keyboard Shortcut**:
-- **CTRL+R** or **CMD+R** - Start recording
+Start playback with **Space**. In the web player, click **Record WAV** or press **Ctrl+J** or **Cmd+J**. The button turns red while recording. If your browser reserves the shortcut, use the button.
 
 **What Happens**:
 - Recording indicator appears (red square) in the transport bar
@@ -532,9 +531,7 @@ MiniAcid can record your sessions to WAV audio files. Recording captures the mas
 
 ### Stopping Recording
 
-**Keyboard Shortcut**:
-- **CTRL+R** or **CMD+R** again - Stop recording
-- Or press **SPACE** to stop playback (also stops recording)
+Click **Stop & Download** in the web player or press **Ctrl+J** or **Cmd+J** again. **Space** stops playback but leaves recording active.
 
 ### Recording Format
 
@@ -551,7 +548,7 @@ MiniAcid can record your sessions to WAV audio files. Recording captures the mas
 
 **Web Browser**:
 - Automatically downloads when recording stops
-- Filename: `miniacid_recording.wav`
+- Filename: `miniacid_YYYYMMDD_HHMMSS.wav`
 
 ### Tips for Recording
 
