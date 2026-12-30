@@ -1,13 +1,13 @@
-# MiniAcid User Manual
+# MiniAcid 0.0.9 User Manual
 
 ## Table of Contents
 1. [Introduction](#introduction)
 2. [Getting Started](#getting-started)
-3. [Hardware Requirements](#hardware-requirements)
-4. [Installation](#installation)
+3. [Installation](#installation)
+4. [Web Controls](#web-controls)
 5. [Interface Overview](#interface-overview)
 6. [Transport & Playback](#transport--playback)
-7. [Pages & Navigation](#pages--navigation)
+7. [Live Performance](#mute-controls)
 8. [TB-303 Synthesizer](#tb-303-synthesizer)
 9. [Pattern Editing](#pattern-editing)
 10. [Drum Sequencer](#drum-sequencer)
@@ -16,6 +16,8 @@
 13. [Recording Audio](#recording-audio)
 14. [Keyboard Shortcuts Reference](#keyboard-shortcuts-reference)
 15. [Mouse Controls](#mouse-controls)
+16. [Tips & Tricks](#tips--tricks)
+
 
 ---
 
@@ -44,7 +46,7 @@
 1. Power on your M5Stack Cardputer/open MiniAcid in your web browser
 2. Press **SPACE** to start playback
 3. Use **`[`** and **`]`** to navigate between pages
-4. Use **'ESC'** to open the help page for keyboard shortcuts on each page
+4. Press **Esc** for contextual help where available. Press it again to close help.
 5. Adjust parameters using the keyboard shortcuts
 6. Press **SPACE** again to stop (auto-saves to SD card if available)
 
@@ -54,13 +56,27 @@
 
 ### Web
 
-Go to https://miniacid.mrbook.org
+Open the [MiniAcid web player](https://miniacid.mrbook.org/).
 
 ### Cardputer
 
-1. Search for "MiniAcid" in Launcher or M5Burner
-2. Install and run
+Search for **MiniAcid** in Launcher or M5Burner. For a Cardputer ADV, you can also install the firmware from the web player.
 
+**Back up your device first.** The browser installer writes a full 8 MB image and overwrites internal flash, including device settings.
+
+1. In desktop Chrome or Edge, open **Firmware** in the web player and check the version.
+2. Switch the Cardputer ADV off and unplug it. Hold **G0** while connecting it to your computer with a USB-C data cable. Release **G0** when it powers on.
+3. Choose **Connect via USB**, select the Cardputer port, and choose **Install MiniAcid**.
+4. Wait for installation to finish, then restart the device.
+
+## Web Controls
+
+The **Controls** panel opens automatically on phones. On desktop, click **Controls** below the display to expand it.
+
+- Tap **Play / stop** to start or stop playback. Use **‹ Page** and **Page ›** to change pages.
+- **Edit** follows the current page. On a pattern or drum page, use **Prev view** and **Next view** to reach automation or drum settings.
+- On either automation page, select a parameter with **↑** or **↓** in the lane list. Tap **Focus →** to move into the graph, use the arrows to position the cursor, and tap **Toggle node**. Tap **← Focus** to return to the list.
+- Choose **Mute** to toggle parts, **Fill** to hold a drum roll, or **Solo** to isolate parts. You can hold several pads at once. Return to **Edit** to continue editing.
 
 ---
 
@@ -107,7 +123,8 @@ MiniAcid has several pages accessible via `[` and `]` keys:
 5. **Drum Sequencer** - Drum pattern editor + settings + automation subpages
 6. **Song Mode** - Pattern arrangement and song sequencing
 7. **Project Page** - Scene management and settings
-8. **Help Page** - Keyboard shortcuts and controls
+8. **Waveform** - View the output waveform. Press **Up** or **Down** to change its color.
+9. **Help Page** - Keyboard shortcuts and controls
 
 Use **CTRL/CMD+UP/DOWN** to switch subpages when a page has multiple views (303 pattern automation and drum settings/automation).
 
@@ -483,9 +500,11 @@ When **Song Mode is active**:
 
 ### Scenes
 
+On the Project page, choose **Load** to open a saved scene, **Save As** to save a copy under a new name, or **New** to start a scene.
+
 A **Scene** contains your complete project state:
 - All pattern banks (303A, 303B, Drums)
-- All 303 parameter settings (filter, envelope, effects)
+- Synth settings, including a separate volume for each 303
 - Song arrangement
 - Mute states
 
@@ -512,6 +531,14 @@ A **Scene** contains your complete project state:
 - Uses browser local storage
 - Persists between sessions
 
+### Back up and restore web scenes
+
+Stop playback to save your edits, then open **Scene files** in the web player.
+
+- **Export Scene** downloads the current saved scene as a JSON file.
+- **Export All** downloads all saved scenes in this browser as `miniacid-backup.json`.
+- **Import Scene** accepts either file. Confirming reloads the player and opens the imported scene or the backup’s active scene. Existing saves are kept. Unsaved edits are lost.
+
 ---
 
 ## Recording Audio
@@ -522,7 +549,7 @@ MiniAcid can record your sessions to WAV audio files. Recording captures the mas
 
 ### Starting Recording
 
-Start playback with **Space**. In the web player, click **Record WAV** or press **Ctrl+J** or **Cmd+J**. The button turns red while recording. If your browser reserves the shortcut, use the button.
+Start playback with **Space**. On Cardputer, insert an SD card before starting MiniAcid and press **Ctrl+J** to begin recording. In the web player, click **Record WAV** or press **Ctrl+J** or **Cmd+J**. The button turns red while recording. If your browser reserves the shortcut, use the button.
 
 **What Happens**:
 - Recording indicator appears (red square) in the transport bar
@@ -531,7 +558,7 @@ Start playback with **Space**. In the web player, click **Record WAV** or press 
 
 ### Stopping Recording
 
-Click **Stop & Download** in the web player or press **Ctrl+J** or **Cmd+J** again. **Space** stops playback but leaves recording active.
+Press **Ctrl+J** again on Cardputer. In the web player, click **Stop & Download** or press **Ctrl+J** or **Cmd+J** again. **Space** stops playback but leaves recording active.
 
 ### Recording Format
 
@@ -543,8 +570,7 @@ Click **Stop & Download** in the web player or press **Ctrl+J** or **Cmd+J** aga
 ### File Locations
 
 **Cardputer**:
-- Saves to SD card: `/miniacid_YYYYMMDD_HHMMSS.wav`
-- Example: `miniacid_20260109_143045.wav`
+- Recordings go to the SD card root. The filename uses elapsed milliseconds since boot in hexadecimal, for example `/miniacid_0001a2b3.wav`.
 
 **Web Browser**:
 - Automatically downloads when recording stops
@@ -583,13 +609,17 @@ Click **Stop & Download** in the web player or press **Ctrl+J** or **Cmd+J** aga
 
 On Mac, use **Option** in place of **Alt**.
 
-| Pattern | Web (0.0.8) | Development build (`dev`) |
-|---------|-------------|---------------------------|
-| 303A | **Alt+I** | **Alt+J** |
-| 303B | **Alt+O** | **Alt+K** |
-| Drums | **Alt+P** | **Alt+L** |
+| Pattern | Shortcut |
+|---------|----------|
+| 303A | **Alt+J** |
+| 303B | **Alt+K** |
+| Drums | **Alt+L** |
+
+These replace **Alt+I**, **Alt+O**, and **Alt+P** from 0.0.8. To record audio, use **Ctrl+J** or **Cmd+J**.
 
 ### Mute Controls
+
+Try a snare fill by holding **Shift+4** for the last four steps of a bar. Release **4** on the downbeat.
 
 Tap a number to toggle its mute. For live performance, hold the modifier first, then hold one or more numbers.
 
@@ -662,6 +692,7 @@ Release the numbers or the modifier to return to the programmed beat and previou
 
 | Key | Action |
 |-----|--------|
+| **Tab** / **Shift+Tab** | Move focus forward or backward between the bank, pattern, lane list, and graph |
 | **Arrow Keys** | Move automation cursor |
 | **ENTER** | Add/remove automation node |
 | **BACKSPACE** | Delete automation node |

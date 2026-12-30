@@ -52,7 +52,7 @@ set(MINIACID_SHARED_SOURCES
 )
 
 juce_add_plugin(miniacid_juce
-  VERSION 0.0.8
+  VERSION 0.0.9
   COMPANY_NAME "MiniAcid"
   BUNDLE_ID com.miniacid.app
   IS_SYNTH TRUE
