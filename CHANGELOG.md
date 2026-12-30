@@ -1,4 +1,4 @@
-# v0.0.9 — Live performance (unreleased)
+# v0.0.9 — Live performance
 
 ## Play fills and solos
 
@@ -29,7 +29,7 @@ Randomize 303A, 303B, and drums with **Alt+J**, **Alt+K**, and **Alt+L** respect
 
 - Added Docker builds for Cardputer firmware and pinned the WebAssembly toolchain.
 - Exposed the current page and subpage through a shared interface and browser events.
-- Added experimental JUCE support. The planned 0.0.9 release covers Cardputer and the web player.
+- Added experimental JUCE support. This release covers Cardputer and the web player.
 
 v0.0.8
 
