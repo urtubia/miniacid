@@ -581,11 +581,13 @@ Click **Stop & Download** in the web player or press **Ctrl+J** or **Cmd+J** aga
 
 ### Pattern Randomization
 
-| Key | Action |
-|-----|--------|
-| **I** | Randomize 303A pattern |
-| **O** | Randomize 303B pattern |
-| **P** | Randomize drum pattern |
+On Mac, use **Option** in place of **Alt**.
+
+| Pattern | Web (0.0.8) | Development build (`dev`) |
+|---------|-------------|---------------------------|
+| 303A | **Alt+I** | **Alt+J** |
+| 303B | **Alt+O** | **Alt+K** |
+| Drums | **Alt+P** | **Alt+L** |
 
 ### Mute Controls
 
@@ -765,7 +767,7 @@ Click **Stop & Download** in the web player or press **Ctrl+J** or **Cmd+J** aga
 3. **Add accents** - Emphasize certain beats (1 and 3, or syncopated)
 4. **Cutoff and resonance** - High resonance + moving cutoff = squelch
 5. **Envelope modulation** - Moderate env amount (200-600) sounds natural
-6. **Randomize and edit** - Press `I` or `O` to generate ideas, then refine
+6. **Randomize and edit** - Use the [randomization shortcut](#pattern-randomization) for 303A or 303B, then refine the pattern
 
 ### Drum Programming
 
@@ -773,7 +775,7 @@ Click **Stop & Download** in the web player or press **Ctrl+J** or **Cmd+J** aga
 2. **Snare backbeat** - Snare on 2 and 4 (steps 5, 13)
 3. **Hat patterns** - Closed hat every other step for energy
 4. **Open hats** - Use sparingly for emphasis and release
-5. **Randomize for variety** - Press `P` then edit to taste
+5. **Randomize for variety** - Use the [drum randomization shortcut](#pattern-randomization), then edit to taste
 
 ### Performance Techniques
 
