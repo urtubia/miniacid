@@ -1,0 +1,15 @@
+dfc19ec8da960ac5ab8b527a8964ce1ba9252b29bf025971c496efc3294f24c4 cli https://downloads.arduino.cc/arduino-cli/arduino-cli_1.6.1_Linux_64bit.tar.gz
+294e754f8eb7a2fd0bb38b08bfc8738e12b4655055ac4529d8c57ac22085642c core https://github.com/espressif/arduino-esp32/releases/download/3.3.5/esp32-3.3.5.zip
+c8aced923fe9bb8d3614212aee94b9f354f1c47992ac987f74138997212e0393 esp-x32 https://github.com/espressif/crosstool-NG/releases/download/esp-14.2.0_20251107/xtensa-esp-elf-14.2.0_20251107-x86_64-linux-gnu.tar.gz
+a404a45e2251f3647137970bc7366e60e1b9536c59268df5612f289ca5b2080a esp32-arduino-libs https://github.com/espressif/arduino-esp32/releases/download/3.3.5/esp32-3.3.5-libs.zip
+49d572d50f6b1f089d1d81d3bd3bd357fbcc40f4f8fd4874f2dc51ad534abb01 esptool_py https://github.com/espressif/esptool/releases/download/v5.1.0/esptool-v5.1.0-linux-amd64.tar.gz
+33d7630e883cc60088b8d81f4fd1129b72bf14894edd56ec3ddbed998b3d4ce1 IRremote-4.7.1.zip https://downloads.arduino.cc/libraries/github.com/z3t0/IRremote-4.7.1.zip
+e1b6ab338ff2087ab4427363350849416c371f90ae675d1304c6b78721e5b9e3 LibSSH_ESP32-5.10.0.zip https://downloads.arduino.cc/libraries/github.com/ewpa/LibSSH_ESP32-5.10.0.zip
+ddc3b49ca1a5dc775f75a180f7a896f497b6ac7cd4bebc4d1668c5d70a31324d M5GFX-0.3.3.zip https://downloads.arduino.cc/libraries/github.com/m5stack/M5GFX-0.3.3.zip
+288d134dc2f31303ea236041239130ff1578c0ebffdec8136efdffbc3d7f0218 M5Unified-0.3.3.zip https://downloads.arduino.cc/libraries/github.com/m5stack/M5Unified-0.3.3.zip
+54e6c21536bca833ff44026fae45f95b48279612f6433506d897559a458a97e0 M5Cardputer-1.2.1.zip https://downloads.arduino.cc/libraries/github.com/m5stack/M5Cardputer-1.2.1.zip
+550f018ba5ee70664913f1b24b059d0bf87e189bf9ddaf4f937235a3a2208a6e ctags/5.8-arduino12 https://downloads.arduino.cc/tools/ctags/ctags-5.8-arduino12-linux_amd64.tar.gz
+d82649741fd6cbe369d7fe22d290efd7e28e4d6fd0b81b7b1eabff43b495b5f8 dfu-discovery/0.1.2 https://downloads.arduino.cc/discovery/dfu-discovery/dfu-discovery_v0.1.2_Linux_64bit.tar.gz
+6966f406e5b6e80d82a388706d6d9d8a63d46035d19d1e6b4fb1ebeaf7fea056 mdns-discovery/1.1.0 https://downloads.arduino.cc/discovery/mdns-discovery/mdns-discovery_v1.1.0_Linux_64bit.tar.gz
+7a95d7386c66c0846fe4aa96b601e72783ae64f541eb2f5edb4fc9e69a04b6d3 serial-discovery/1.5.2 https://downloads.arduino.cc/discovery/serial-discovery/serial-discovery_v1.5.2_Linux_64bit.tar.gz
+f1bc9680f2cff08688bc4ccbaf5e9be4ce38aa3f10d40a487a7704c04006f19b serial-monitor/0.15.0 https://downloads.arduino.cc/monitor/serial-monitor/serial-monitor_v0.15.0_Linux_64bit.tar.gz

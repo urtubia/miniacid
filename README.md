@@ -23,6 +23,12 @@ On the web:
 
 For more detailed instructions, see the [Manual](MANUAL.md).
 
+## Building firmware for M5Burner
+
+Run `./platform_arduino/build.sh` from the repository root. The build requires Docker with Linux amd64 support, Bash, curl, tar, unzip, GNU sha256sum and GNU cmp. Allow about 5 GB of free space for the first run. The script checks downloaded archives against `platform_arduino/dependencies.lock` and caches the toolchain locally. Compilation runs offline in a pinned Docker image.
+
+For the Cardputer ADV, select `platform_arduino/output/miniacid-cardputer.bin` in [M5Burner Publish](https://docs.m5stack.com/en/uiflow/m5burner/publish). This is a full 8 MB image starting at `0x0`, including the bootloader, partition table, OTA initialization and app. Flashing it overwrites internal flash, including saved device settings. The adjacent `.sha256` file identifies the build.
+
 ## JUCE build (Standalone + VST3)
 
 MiniAcid JUCE lives in `platform_juce/` and expects JUCE as a submodule at `platform_juce/JUCE`.
