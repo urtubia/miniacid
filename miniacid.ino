@@ -19,7 +19,9 @@ MiniAcidDisplay* g_miniDisplay = nullptr;
 SceneStorageCardputer g_sceneStorage;
 CardputerAudioRecorder* g_audioRecorder = nullptr;
 
-int16_t g_audioBuffer[AUDIO_BUFFER_SAMPLES];
+// M5Unified retains up to two buffers on one channel. Render into the third.
+static constexpr uint8_t kSpeakerChannel = 0;
+static int16_t g_audioBuffers[3][AUDIO_BUFFER_SAMPLES];
 
 TaskHandle_t g_audioTaskHandle = nullptr;
 
@@ -27,25 +29,26 @@ MiniAcid g_miniAcid(SAMPLE_RATE, &g_sceneStorage);
 Encoder8Miniacid g_encoder8(g_miniAcid);
 
 void audioTask(void *param) {
+  unsigned next = 0;
   while (true) {
     if (!g_miniAcid.isPlaying()) {
       vTaskDelay(10 / portTICK_PERIOD_MS);
       continue;
     }
 
-    while (M5Cardputer.Speaker.isPlaying()) {
-      vTaskDelay(1 / portTICK_PERIOD_MS);
-    }
-
-    g_miniAcid.generateAudioBuffer(g_audioBuffer, AUDIO_BUFFER_SAMPLES);
-
-    // Write to recorder if recording
+    auto* buffer = g_audioBuffers[next];
+    g_miniAcid.generateAudioBuffer(buffer, AUDIO_BUFFER_SAMPLES);
     if (g_audioRecorder) {
-      g_audioRecorder->writeSamples(g_audioBuffer, AUDIO_BUFFER_SAMPLES);
+      g_audioRecorder->writeSamples(buffer, AUDIO_BUFFER_SAMPLES);
     }
 
-    M5Cardputer.Speaker.playRaw(g_audioBuffer, AUDIO_BUFFER_SAMPLES,
-                                SAMPLE_RATE, false);
+    // playRaw waits if both slots are occupied. Advance only on acceptance.
+    if (M5Cardputer.Speaker.playRaw(buffer, AUDIO_BUFFER_SAMPLES,
+                                   SAMPLE_RATE, false, 1, kSpeakerChannel)) {
+      next = (next + 1) % 3;
+    } else {
+      vTaskDelay(1);
+    }
   }
 }
 
@@ -68,7 +71,11 @@ void setup() {
   Serial.printf("free heap at boot: %u\n", static_cast<unsigned>(ESP.getFreeHeap()));
 #endif
 
-  g_display.setRotation(1);
+  // Recent M5GFX board profiles already orient the Cardputer in landscape.
+  auto& panel = M5Cardputer.Display;
+  if (panel.width() < panel.height()) {
+    panel.setRotation((panel.getRotation() + 1) % 4);
+  }
   g_display.begin();
   g_display.clear(CP_BLACK);
 
