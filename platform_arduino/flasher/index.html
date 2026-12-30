@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniAcid · Cardputer firmware</title>
+<style>
+  * { box-sizing: border-box }
+  body {
+    margin: 0; color: #edf4fa; background: radial-gradient(ellipse at top, #123133, #090d16 65%);
+    min-height: 100vh; font: 16px/1.55 system-ui, sans-serif;
+  }
+  main { width: min(620px, 92%); margin: auto; padding: 6vh 0 }
+  header, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+  header { margin-bottom: 18px; font: bold 13px monospace; letter-spacing: .1em; color: #a2bac6 }
+  strong { font: 900 23px monospace; letter-spacing: -.05em; color: #43ffb9 }
+  article { padding: clamp(18px, 5vw, 34px); background: #101822; border: 1px solid #305258; border-radius: 16px }
+  h1 { font-size: clamp(24px, 5vw, 32px); margin: 0 0 4px; letter-spacing: -.035em }
+  p { margin: 0; color: #b7c8d6 }
+  section { padding: 16px; margin-top: 22px; border-radius: 9px; background: #090f19 }
+  summary { cursor: pointer; color: #9cb4c6; font: 13px monospace; margin-top: 10px }
+  code { overflow-wrap: anywhere; font-size: 13px }
+  ol { padding-left: 24px; margin: 24px 0 }
+  li { padding-left: 6px; margin-bottom: 10px }
+  li::marker, #status { color: #54ecc1 }
+  aside { padding: 10px 14px; color: #ffdfa2; background: #2b251e; border-left: 3px solid #efb85f; font-size: 14px }
+  footer { margin-top: 18px }
+  button, a { font: 600 15px system-ui; cursor: pointer; color: #abffe0 }
+  button { border: 0; border-radius: 8px; background: #43ffb9; color: #09231c; padding: 13px 20px }
+  button:hover { background: #8bffd4 }
+  #notice { margin-top: 15px; font-size: 14px }
+  [hidden], #notice:empty { display: none }
+</style>
+<main>
+  <header><strong>MINIACID</strong> LOCAL BUILD</header>
+  <article>
+    <h1>Cardputer ADV firmware</h1>
+    <p>ESP32-S3 · 8 MB full image · Offset <code>0x0</code></p>
+    <section>
+      <div class="row"><span id="status" role="status">Checking firmware…</span><a href="/">Refresh</a></div>
+      <details hidden><summary>SHA-256 checksum</summary><code id="hash"></code></details>
+    </section>
+    <ol>
+      <li>Switch the Cardputer <b>off</b> and unplug it.</li>
+      <li>Hold <b>G0</b> while plugging a USB-C data cable into this computer. Release G0 when the device powers on.</li>
+      <li>Connect, select the Cardputer’s port, then choose <b>Install MiniAcid</b>. Restart the device after installation.</li>
+    </ol>
+    <aside>Installing overwrites internal flash, including settings. Back up anything you want to keep first.</aside>
+    <footer class="row" hidden>
+      <esp-web-install-button hidden>
+        <button slot="activate">Connect via USB</button>
+      </esp-web-install-button>
+      <a id="download" download="miniacid-cardputer.bin">Download .bin</a>
+    </footer>
+    <p id="notice" role="status"></p>
+  </article>
+</main>
+<script type="module">
+  const status = document.querySelector("#status");
+  const notice = document.querySelector("#notice");
+  const installer = document.querySelector("esp-web-install-button");
+
+  async function loadBuild() {
+    const response = await fetch("/manifest.json");
+    if (!response.ok) {
+      status.textContent = await response.text();
+      return;
+    }
+    const build = await response.json();
+    status.textContent = "Verified build · " + build.version;
+    document.querySelector("#hash").textContent = build.sha256;
+    document.querySelector("details").hidden = false;
+    document.querySelector("#download").href = build.builds[0].parts[0].path;
+    document.querySelector("footer").hidden = false;
+    if (!window.isSecureContext) {
+      notice.textContent = "USB access requires trusted HTTPS or localhost. Use an SSH tunnel for a remote server.";
+    } else if (!navigator.serial && !navigator.usb) {
+      notice.textContent = "For USB flashing, open this page in Chrome or Edge on a desktop.";
+    } else {
+      installer.setAttribute("manifest", "/build/" + build.sha256 + "/manifest.json");
+      await import("/dist/web/install-button.js");
+      installer.hidden = false;
+    }
+  }
+  loadBuild().catch(() => {
+    status.textContent = "Could not load the updater. Check the server and refresh.";
+  });
+</script>
+</html>
