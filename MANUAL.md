@@ -73,10 +73,18 @@ Search for **MiniAcid** in Launcher or M5Burner. For a Cardputer ADV, you can al
 
 The **Controls** panel opens automatically on phones. On desktop, click **Controls** below the display to expand it.
 
-- Tap **Play / stop** to start or stop playback. Use **‹ Page** and **Page ›** to change pages.
-- **Edit** follows the current page. On a pattern or drum page, use **Prev view** and **Next view** to reach automation or drum settings.
-- On either automation page, select a parameter with **↑** or **↓** in the lane list. Tap **Focus →** to move into the graph, use the arrows to position the cursor, and tap **Toggle node**. Tap **← Focus** to return to the list.
-- Choose **Mute** to toggle parts, **Fill** to hold a drum roll, or **Solo** to isolate parts. You can hold several pads at once. Return to **Edit** to continue editing.
+- Tap **Play** or **Stop** between the page arrows. The next row switches subviews and stays dimmed on pages with a single view.
+- **Edit** follows the current page. Navigate with the left D-pad and edit with the right-hand buttons. Hold arrows or parameter adjustments to repeat.
+- On a synth step, **Copy Step** copies the note or rest, slide and accent. Move to another step on either synth and tap **Paste Step**. This leaves the rest of the pattern and automation alone.
+- On the pattern row, **Copy Patt** copies the highlighted slot, including automation. Highlight a destination and tap **Paste Patt** to replace it. You can do this without loading either slot. **Load** switches playback to the highlighted slot. Hold **Rand** for 600 ms to randomize the loaded pattern.
+- The two synth voices share separate step and pattern clipboards. Drums have their own pattern clipboard. Copy and Paste are disabled on the drum grid and bank row. In Song mode the pattern row is unavailable. Switch to Pattern mode on the Song page to copy entire patterns.
+- **Undo** restores up to two edits per instrument, bank and slot. It targets the highlighted slot on the pattern row and the loaded slot elsewhere. Step changes, Paste and Rand each count as an edit. A continuous hold counts once. Copying, moving and loading a different slot leave history intact. Loading or creating a scene clears it.
+- Editing automation directly does not add history. Undoing a paste restores the previous automation except for lanes edited since the paste.
+- In Automation, use the Focus buttons to move between the bank, patterns, lane list and graph. Choose a lane with ↑ or ↓. In the graph, move the cursor with the D-pad and tap **Toggle node** to add or remove a node.
+- In Song, **Arrange** assigns slots 1–8. In **Tools**, tap **Select** and extend a selection with the D-pad. **Copy** or **Cut** ends selection mode. Move to the destination and tap **Paste**. **Undo** restores one cut, paste or clear. **Loop** repeats the selected positions until you turn it off or move without extending the selection.
+- In Project, select **Save As** and tap **Edit name** to type a name. **Apply** updates the name. Tap **Select** with the input focused to save.
+- Tap **Mute** pads to toggle parts. Dimmed pads are muted. Hold one or more **Fill** pads for drum rolls or **Solo** pads to isolate parts. Fills respect mutes. Solo can temporarily bring back muted parts.
+- **Global** changes tempo in steps of one or five BPM. Tap **Tap tempo** on successive beats to set the tempo. Return to **Edit** to continue editing.
 
 ---
 
@@ -275,12 +283,8 @@ Each 303 voice has 8 pattern slots:
 ### Pattern Operations
 
 **Copy/Paste**:
-- **CTRL+C** or **CMD+C** - Copy current pattern
-- **CTRL+V** or **CMD+V** - Paste pattern to current slot
-- **CTRL+X** or **CMD+X** - Cut pattern (copy and clear)
-
-**Undo**:
-- **CTRL+Z** or **CMD+Z** - Undo last edit
+- **CTRL+C** or **CMD+C** copies, and **CTRL+V** or **CMD+V** pastes. In the web player these shortcuts follow the same focus rules as the touch buttons. On other builds they act on the current pattern.
+- In the web player, use the **Undo** button for pattern edits. Keyboard undo applies to Song.
 
 **Transpose**:
 - **ALT+D** - Transpose pattern up one semitone
@@ -313,7 +317,7 @@ Each 303 pattern has an automation subpage for parameter lanes (cutoff, resonanc
 - A small yellow square next to a parameter means that lane has automation
   - Filled = enabled, outline = disabled
 - Lanes hold the last node value to the end of the pattern
-- Copy/paste/cut operations include automation data for the pattern
+- Copy and paste include automation data for the pattern
 - Option-based lanes (oscillator, filter type) use discrete steps per option
 
 ### Mouse Control (Desktop/Web)
@@ -726,8 +730,8 @@ Release the numbers or the modifier to return to the programmed beat and previou
 |-----|--------|
 | **CTRL/CMD+C** | Copy pattern |
 | **CTRL/CMD+V** | Paste pattern |
-| **CTRL/CMD+X** | Cut pattern |
-| **CTRL/CMD+Z** | Undo last edit |
+| **CTRL/CMD+X** | Cut Song selection or cell |
+| **CTRL/CMD+Z** | Undo one Song cut, paste or clear |
 | **CTRL/CMD+S** | Save scene |
 | **CTRL/CMD+J** | Start/Stop recording |
 

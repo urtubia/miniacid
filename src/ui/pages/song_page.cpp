@@ -830,3 +830,13 @@ void SongPage::drawHelpFrame(IGfx& gfx, int frameIndex, Rect bounds) const {
       break;
   }
 }
+
+#ifdef __EMSCRIPTEN__
+bool SongPage::canPaste() const {
+  return g_song_pattern_clipboard.has_pattern || g_song_area_clipboard.has_area;
+}
+
+bool SongPage::canUndo() const {
+  return !g_undo_history.cells.empty();
+}
+#endif

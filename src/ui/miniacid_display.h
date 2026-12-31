@@ -11,6 +11,9 @@ class PageHintNavigator;
 class TransportBpmHeader;
 
 class MiniAcidDisplay : public IUIStateProvider {
+#ifdef __EMSCRIPTEN__
+  friend class WasmUIState;
+#endif
 public:
   MiniAcidDisplay(IGfx& gfx, MiniAcid& mini_acid);
   ~MiniAcidDisplay() override;

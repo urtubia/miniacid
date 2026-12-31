@@ -295,6 +295,10 @@ private:
   float sampleRateValue;
   std::string drumEngineName_;
 
+#ifdef __EMSCRIPTEN__
+  friend class WasmUIState;
+  unsigned sceneRevision_ = 0;
+#endif
   SceneManager sceneManager_;
   SceneStorage* sceneStorage_;
   mutable int8_t synthNotesCache_[NUM_303_VOICES][SEQ_STEPS];

@@ -302,6 +302,12 @@ class LabelValueComponent : public FocusableComponent {
 class DrumSequencerMainPage : public IPage {
  public:
   DrumSequencerMainPage(MiniAcid& mini_acid, AudioGuard& audio_guard);
+#ifdef __EMSCRIPTEN__
+  PatternCursor patternCursor() const override {
+    if (patternRowFocused()) return {activeDrumPatternCursor(), -1};
+    return {};
+  }
+#endif
   void draw(IGfx& gfx) override;
   bool handleEvent(UIEvent& ui_event) override;
   const std::string & getTitle() const override {

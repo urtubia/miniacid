@@ -75,10 +75,11 @@ clean:
 
 .PHONY: all clean wasm bundle
 
-.PHONY: test-ui-state test-performance
+.PHONY: test-ui-state test-performance test-pattern-history
 test-ui-state: TEST_SOURCE = ui_page_state_test.cpp
 test-performance: TEST_SOURCE = performance_test.cpp
-test-ui-state test-performance:
+test-pattern-history: TEST_SOURCE = pattern_history_test.cpp
+test-ui-state test-performance test-pattern-history:
 	@dir=$$(mktemp -d) || exit 1; trap 'rm -f "$$dir/test" "$$dir/miniacid_scene.json" "$$dir/miniacid_scene_name.txt"; rmdir "$$dir"' EXIT; \
 	$(CXX) $(CXXFLAGS) $(filter-out sdl_main.cpp sdl_display.cpp,$(SOURCES)) \
 	  ../tests/$(TEST_SOURCE) -o "$$dir/test" && (cd "$$dir" && ./test)

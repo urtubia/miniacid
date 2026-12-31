@@ -22,6 +22,7 @@
 
 ## Testing Guidelines
 - Run `make -C platform_sdl test-ui-state` for the native page state test. It uses a temporary scene directory and needs only a C++17 compiler.
+- Run `make -C platform_sdl test-pattern-history` to verify two-level undo and independent automation copies.
 - For WASM, run `make -C platform_sdl wasm`, serve `web/` over HTTP and try the README listener. Use brackets to change pages, Ctrl+Down on synth patterns and drums to change subpages, and Escape to toggle contextual help. Verify one event per transition.
 - After making changes, you can run the compilation step by running `make` in the ./platform_sdl directory. 
 - No automated test suite is present; validate changes by running on the Cardputer and/or the SDL/WASM builds.

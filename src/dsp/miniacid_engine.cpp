@@ -1715,6 +1715,9 @@ void MiniAcid::upgradeAutomationOptionLanes() {
 }
 
 void MiniAcid::applySceneStateFromManager() {
+#ifdef __EMSCRIPTEN__
+  ++sceneRevision_;
+#endif
   setBpm(sceneManager_.getBpm());
   const std::string& drumEngineName = sceneManager_.getDrumEngineName();
   if (!drumEngineName.empty()) {

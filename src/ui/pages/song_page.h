@@ -6,6 +6,11 @@
 #include "../ui_utils.h"
 
 class SongPage : public IPage, public IMultiHelpFramesProvider {
+#ifdef __EMSCRIPTEN__
+  friend class WasmUIState;
+  bool canPaste() const;
+  bool canUndo() const;
+#endif
  public:
   SongPage(IGfx& gfx, MiniAcid& mini_acid, AudioGuard& audio_guard);
   void draw(IGfx& gfx) override;

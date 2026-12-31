@@ -7,6 +7,9 @@
 #include "../components/button_component.h"
 
 class ProjectPage : public IPage{
+#ifdef __EMSCRIPTEN__
+  friend class WasmUIState;
+#endif
  public:
   ProjectPage(IGfx& gfx, MiniAcid& mini_acid, AudioGuard& audio_guard);
   void draw(IGfx& gfx) override;

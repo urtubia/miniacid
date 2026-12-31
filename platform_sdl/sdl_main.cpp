@@ -65,6 +65,14 @@ static void handleEvents(AppState& s) {
     if (scale <= 0) return value;
     return value / scale;
   };
+  auto dispatch = [&](UIEvent event, bool repeat = false) {
+    if (!s.ui) return;
+#ifdef __EMSCRIPTEN__
+    WasmUIState::handleEvent(*s.ui, event, repeat);
+#else
+    s.ui->handleEvent(event);
+#endif
+  };
   while (SDL_PollEvent(&e)) {
     if (e.type == SDL_QUIT) {
       s.running = false;
@@ -86,7 +94,7 @@ static void handleEvents(AppState& s) {
       } else if ((e.motion.state & SDL_BUTTON_MMASK) != 0) {
         miniacidEvent.button = MOUSE_BUTTON_MIDDLE;
       }
-      if (s.ui) s.ui->handleEvent(miniacidEvent);
+      dispatch(miniacidEvent);
     } else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) {
       UIEvent miniacidEvent{};
       miniacidEvent.event_type = e.type == SDL_MOUSEBUTTONDOWN ? MINIACID_MOUSE_DOWN : MINIACID_MOUSE_UP;
@@ -110,7 +118,7 @@ static void handleEvents(AppState& s) {
           miniacidEvent.button = MOUSE_BUTTON_NONE;
           break;
       }
-      if (s.ui) s.ui->handleEvent(miniacidEvent);
+      dispatch(miniacidEvent);
     } else if (e.type == SDL_MOUSEWHEEL) {
       UIEvent miniacidEvent{};
       miniacidEvent.event_type = MINIACID_MOUSE_SCROLL;
@@ -127,7 +135,7 @@ static void handleEvents(AppState& s) {
         miniacidEvent.wheel_dx = -miniacidEvent.wheel_dx;
         miniacidEvent.wheel_dy = -miniacidEvent.wheel_dy;
       }
-      if (s.ui) s.ui->handleEvent(miniacidEvent);
+      dispatch(miniacidEvent);
     } else if (e.type == SDL_KEYDOWN) {
       if (s.ui) s.ui->dismissSplash();
       SDL_Scancode sc = e.key.keysym.scancode;
@@ -169,7 +177,7 @@ static void handleEvents(AppState& s) {
         miniacidEvent.key = static_cast<char>(keycode);
       }
 
-      if (s.ui) s.ui->handleEvent(miniacidEvent);
+      dispatch(miniacidEvent, e.key.repeat);
     }
   }
 
@@ -187,6 +195,9 @@ static void updateUI(AppState& s) {
   if (now - s.lastUIUpdate > 80) {
     s.lastUIUpdate = now;
     if (s.ui) s.ui->update();
+#ifdef __EMSCRIPTEN__
+    if (s.ui) WasmUIState::publishControls(*s.ui);
+#endif
   }
 }
 

@@ -82,6 +82,14 @@ class PatternStepGridComponent : public FocusableComponent {
 class NotesPatternEditPage : public IPage {
  public:
   NotesPatternEditPage(IGfx& gfx, MiniAcid& mini_acid, AudioGuard& audio_guard, int voice_index);
+#ifdef __EMSCRIPTEN__
+  PatternCursor patternCursor() const override {
+    if (patternRowFocused()) return {activePatternCursor(), -1};
+    if (focusedChild() == step_grid_.get() && mini_acid_.display303PatternIndex(voice_index_) >= 0)
+      return {-1, activePatternStep()};
+    return {};
+  }
+#endif
   void draw(IGfx& gfx) override;
   bool handleEvent(UIEvent& ui_event) override;
   const std::string & getTitle() const override { return title_; }

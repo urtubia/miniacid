@@ -347,6 +347,14 @@ class Container : public EventHandler, public Frame {
 class MultiPageHelpDialog;
 class IPage : public Container {
  public:
+#ifdef __EMSCRIPTEN__
+  // The highlighted slot can differ from the pattern currently being played.
+  struct PatternCursor {
+    int slot = -1;
+    int step = -1;
+  };
+  virtual PatternCursor patternCursor() const { return {}; }
+#endif
   virtual const std::string & getTitle() const = 0;
 
   // Help dialog factory, return nullptr when the page does not provide help.
@@ -364,6 +372,9 @@ class IPage : public Container {
 };
 
 class MultiPage : public IPage {
+#ifdef __EMSCRIPTEN__
+  friend class WasmUIState;
+#endif
  public:
   void addPage(UISubPageId id, std::shared_ptr<IPage> page) {
     pages_.push_back({id, page});
